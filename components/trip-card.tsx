@@ -5,7 +5,7 @@ import {
   ArrowRight,
   Briefcase,
   CalendarDays,
-  CheckCircle2,
+  Car,
   Clock,
   Coins,
   MessageCircle,
@@ -13,36 +13,19 @@ import {
 } from 'lucide-react'
 import { AirportSticker } from '@/components/airport-sticker'
 import { Modal } from '@/components/modal'
+import { PaseViaje } from '@/components/pase-viaje'
 import { VerifiedBadge } from '@/components/verified-badge'
-import { marcarViajeConcretado, obtenerContacto, type Pedido, type Viaje } from '@/lib/data'
-import { formatARS, formatFecha, formatHora, hoyAR, linkWhatsApp } from '@/lib/format'
+import { obtenerContacto, type ContactoHabilitado, type Pedido, type Viaje } from '@/lib/data'
+import { formatARS, formatFecha, formatHora, formatPatente, linkWhatsApp } from '@/lib/format'
 import { btnMoss, btnOutline, btnPrimary } from '@/lib/styles'
 
-type TripCardProps =
-  | { tipo: 'viaje'; item: Viaje; onConcretado: (codigo: string) => void }
-  | { tipo: 'pedido'; item: Pedido; onConcretado?: undefined }
+type TripCardProps = { tipo: 'viaje'; item: Viaje } | { tipo: 'pedido'; item: Pedido }
 
 export function TripCard(props: TripCardProps) {
   const { tipo, item } = props
-  const [confirmando, setConfirmando] = useState(false)
-  const [error, setError] = useState(false)
   const [coordinar, setCoordinar] = useState(false)
 
   const esViaje = tipo === 'viaje'
-  const llegoElDia = item.fecha <= hoyAR()
-
-  const confirmar = async () => {
-    setConfirmando(true)
-    setError(false)
-    try {
-      const codigo = await marcarViajeConcretado(item.id)
-      props.onConcretado?.(codigo)
-    } catch {
-      setError(true)
-    } finally {
-      setConfirmando(false)
-    }
-  }
 
   const detalle =
     tipo === 'viaje'
@@ -109,6 +92,11 @@ export function TripCard(props: TripCardProps) {
               <dt className="sr-only">Lugar en el baúl para equipaje</dt>
               <dd>{props.item.baul}</dd>
             </div>
+            <div className="flex items-center gap-2 sm:col-span-2">
+              <Car className="size-4 shrink-0 text-olive" aria-hidden="true" />
+              <dt className="sr-only">Vehículo</dt>
+              <dd>{props.item.vehiculo}</dd>
+            </div>
           </>
         ) : (
           <>
@@ -148,30 +136,6 @@ export function TripCard(props: TripCardProps) {
         </button>
       </div>
 
-      {esViaje && (
-        <div className="mt-4 rounded-xl border border-dashed border-olive/50 bg-olive/5 p-3">
-          <button
-            type="button"
-            onClick={confirmar}
-            disabled={confirmando || !llegoElDia}
-            className={`${btnOutline} h-auto min-h-10 w-full whitespace-normal py-2 text-center`}
-          >
-            <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-            {confirmando ? 'Registrando…' : 'Avisar que el viaje se concretó'}
-          </button>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            {llegoElDia
-              ? 'Compromiso del chofer: al finalizar el recorrido, avisá para sumar un árbol nativo a la red.'
-              : 'Disponible el día del viaje. Es el compromiso del chofer al finalizar el recorrido para sumar el árbol.'}
-          </p>
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
-          No pudimos registrar el viaje. Intentá nuevamente en unos minutos.
-        </p>
-      )}
-
       <Modal
         open={coordinar}
         onClose={() => setCoordinar(false)}
@@ -206,7 +170,7 @@ function AcuerdoContacto({
   const [acepta, setAcepta] = useState(false)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState(false)
-  const [contacto, setContacto] = useState<{ whatsapp: string; codigo: string } | null>(null)
+  const [contacto, setContacto] = useState<ContactoHabilitado | null>(null)
 
   const esViaje = tipo === 'viaje'
 
@@ -233,17 +197,18 @@ function AcuerdoContacto({
           Contacto habilitado. Coordiná el punto de encuentro, el horario y el aporte para combustible
           directamente con {item.nombre}.
         </p>
-        <div className="rounded-xl border border-forest/20 bg-stone p-4 text-center">
-          <p className="text-xs font-semibold uppercase tracking-wide text-forest">
-            Código de Lugar
+        {contacto.patente && (
+          <p className="rounded-xl border border-line bg-stone px-4 py-3 text-sm text-forest">
+            Vehículo de {item.nombre}:{' '}
+            {'vehiculo' in item && <span className="font-semibold">{item.vehiculo} · </span>}
+            patente{' '}
+            <span className="font-mono text-base font-bold tracking-widest">
+              {formatPatente(contacto.patente)}
+            </span>
+            . Verificá que coincida al encontrarse.
           </p>
-          <p className="mt-1 font-mono text-3xl font-extrabold tracking-widest text-forest">
-            {contacto.codigo}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Mostralo en los Comercios Aliados para acceder a tus beneficios.
-          </p>
-        </div>
+        )}
+        <PaseViaje codigo={contacto.codigo} expiraAt={contacto.expira_at} />
         <a
           href={linkWhatsApp(contacto.whatsapp, mensaje)}
           target="_blank"

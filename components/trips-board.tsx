@@ -1,8 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Car, Download, Plus } from 'lucide-react'
-import { Modal } from '@/components/modal'
+import { Car, CheckCircle2, Download, Plus } from 'lucide-react'
 import { TripCard } from '@/components/trip-card'
 import type { Filtros } from '@/components/hero-search'
 import { usePedidos, useViajes } from '@/lib/data'
@@ -18,6 +17,7 @@ type TripsBoardProps = {
   onPublishPedido: () => void
   onDonate: () => void
   onInstall: () => void
+  onConcretado: () => void
 }
 
 export function TripsBoard({
@@ -27,9 +27,9 @@ export function TripsBoard({
   onPublishPedido,
   onDonate,
   onInstall,
+  onConcretado,
 }: TripsBoardProps) {
   const [tab, setTab] = useState<Tab>('viajes')
-  const [codigoConcretado, setCodigoConcretado] = useState<string | null>(null)
   const viajes = useViajes()
   const pedidos = usePedidos()
 
@@ -137,9 +137,7 @@ export function TripsBoard({
                 </button>
               </div>
             ) : tab === 'viajes' ? (
-              viajesVisibles.map((v) => (
-                <TripCard key={v.id} tipo="viaje" item={v} onConcretado={setCodigoConcretado} />
-              ))
+              viajesVisibles.map((v) => <TripCard key={v.id} tipo="viaje" item={v} />)
             ) : (
               pedidosVisibles.map((p) => <TripCard key={p.id} tipo="pedido" item={p} />)
             )}
@@ -159,6 +157,18 @@ export function TripsBoard({
               excursión, compartir el auto y dividir el combustible hace que cada
               traslado sea más humano, flexible y sostenible.
             </p>
+
+            <div className="mt-5 border-t border-line pt-5">
+              <p className="text-sm leading-relaxed text-forest">
+                ¿Ya hiciste el viaje? Avisanos con tu patente para sumar un árbol nativo y
+                obtener tu Pase de Viaje Sostenible (QR válido por 72 hs) para los Comercios
+                Aliados.
+              </p>
+              <button type="button" onClick={onConcretado} className={`${btnOutline} mt-3 w-full`}>
+                <CheckCircle2 className="size-4" aria-hidden="true" />
+                Avisar viaje concretado
+              </button>
+            </div>
 
             <div className="mt-5 border-t border-line pt-5">
               <p className="text-sm leading-relaxed text-forest">
@@ -190,33 +200,6 @@ export function TripsBoard({
           </div>
         </aside>
       </div>
-
-      <Modal
-        open={codigoConcretado !== null}
-        onClose={() => setCodigoConcretado(null)}
-        title="¡Gracias por compartir el viaje!"
-        description="Sumaste +1 viaje compartido, +1 árbol nativo y +47 kg de CO2 al impacto de la red."
-      >
-        <div className="flex flex-col items-center text-center">
-          <p className="text-xs font-semibold uppercase tracking-wide text-forest">
-            Tu Código de Lugar
-          </p>
-          <p className="mt-1 font-mono text-4xl font-extrabold tracking-widest text-forest">
-            {codigoConcretado}
-          </p>
-          <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-            Compartilo con quienes viajaron con vos: los Comercios Aliados lo validan para otorgar
-            beneficios.
-          </p>
-          <button
-            type="button"
-            onClick={() => setCodigoConcretado(null)}
-            className={`${btnPrimary} mt-5`}
-          >
-            Listo
-          </button>
-        </div>
-      </Modal>
     </section>
   )
 }

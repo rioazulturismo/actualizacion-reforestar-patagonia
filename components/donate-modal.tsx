@@ -134,7 +134,7 @@ function DonateContent({ precioArbol }: { precioArbol: number }) {
           href={MP_DONATE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className={`${btnMoss} h-12 w-full text-base`}
+          className="inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-olive px-3 text-xs font-semibold text-white transition-colors hover:bg-olive-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss focus-visible:ring-offset-2 sm:text-sm"
         >
           Donar árboles ahora (Mercado Pago)
         </a>

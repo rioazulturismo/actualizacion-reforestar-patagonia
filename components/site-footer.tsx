@@ -1,8 +1,13 @@
+'use client'
+
+import { useState } from 'react'
 import Image from 'next/image'
 import { Globe, AtSign } from 'lucide-react'
+import { TermsModal } from '@/components/terms-modal'
 import { ONG_INSTAGRAM, ONG_WEBSITE } from '@/lib/config'
 
 export function SiteFooter() {
+  const [condiciones, setCondiciones] = useState(false)
   return (
     <footer className="border-t border-line bg-white">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 pb-24 pt-10 text-center sm:px-6 md:flex-row md:justify-between md:pb-10 md:text-left">
@@ -19,6 +24,13 @@ export function SiteFooter() {
             <p className="text-sm text-muted-foreground">
               Viajes Compartidos Sostenibles · Movilidad comunitaria sin fines de lucro
             </p>
+            <button
+              type="button"
+              onClick={() => setCondiciones(true)}
+              className="mt-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss"
+            >
+              Condiciones de uso comunitario
+            </button>
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-forest">
@@ -42,6 +54,7 @@ export function SiteFooter() {
           </a>
         </div>
       </div>
+      <TermsModal open={condiciones} onClose={() => setCondiciones(false)} />
     </footer>
   )
 }

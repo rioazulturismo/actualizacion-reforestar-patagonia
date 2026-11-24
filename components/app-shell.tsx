@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react'
 import { AllyModal } from '@/components/ally-modal'
 import { AlliesSection } from '@/components/allies-section'
 import { CircularBanner } from '@/components/circular-banner'
+import { ConcretadoModal } from '@/components/concretado-modal'
 import { DonateModal } from '@/components/donate-modal'
 import { HeroSearch, type Filtros } from '@/components/hero-search'
 import { ImpactBar } from '@/components/impact-bar'
@@ -17,7 +18,7 @@ import { TripsBoard } from '@/components/trips-board'
 import { useImpacto, useViajes } from '@/lib/data'
 import { usePwaInstall } from '@/lib/use-pwa-install'
 
-type ModalActivo = 'viaje' | 'pedido' | 'donar' | 'aliado' | 'instalar' | null
+type ModalActivo = 'viaje' | 'pedido' | 'donar' | 'aliado' | 'instalar' | 'concretado' | null
 
 export function AppShell() {
   const [modal, setModal] = useState<ModalActivo>(null)
@@ -55,6 +56,7 @@ export function AppShell() {
           onPublishPedido={() => setModal('pedido')}
           onDonate={() => setModal('donar')}
           onInstall={instalar}
+          onConcretado={() => setModal('concretado')}
         />
         <ImpactSection impacto={impacto} viajes={viajes ?? []} />
         <AlliesSection onJoin={() => setModal('aliado')} />
@@ -79,6 +81,7 @@ export function AppShell() {
         onClose={cerrar}
         precioArbol={impacto.precio_arbol}
       />
+      <ConcretadoModal open={modal === 'concretado'} onClose={cerrar} />
       <AllyModal open={modal === 'aliado'} onClose={cerrar} />
       <InstallGuideModal open={modal === 'instalar'} onClose={cerrar} isIOS={pwa.isIOS} />
     </div>

@@ -8,7 +8,7 @@ export function VerifiedBadge({ perfil, className }: { perfil: Perfil; className
         esVecino ? 'bg-forest/10 text-forest' : 'bg-olive/15 text-moss-dark'
       } ${className ?? ''}`}
     >
-      {esVecino ? '✓ Vecino Verificado' : '✓ Turista Verificado'}
+      {esVecino ? 'Vecino de la región' : 'Turista / Visitante'}
     </span>
   )
 }

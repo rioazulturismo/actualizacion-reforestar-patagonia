@@ -53,6 +53,22 @@ export const BAULES = [
 ] as const
 export const VINCULOS = ['Traslado aéreo BRC / EQS', 'Estadía en comercio aliado'] as const
 
+export const DONAR_URL = 'https://viajescompartidos.reforestarpatagonia.org/?donar=1'
+
+export const DECLARACION_CONDUCTOR =
+  'Declaro ser mayor de 18 años, tener DNI, licencia de conducir vigente, seguro y VTV/RTO al día, me comprometo a avisar al finalizar el viaje para sumar el árbol, y acepto que el aporte es solo para dividir combustible.'
+
+export const CONSENTIMIENTO_PASAJERO =
+  'Declaro ser mayor de 18 años y acepto voluntariamente compartir este viaje como una acción comunitaria sin fines de lucro, sabiendo que recibiré los datos del conductor (nombre, WhatsApp, modelo, color y patente del vehículo) antes de subir.'
+
+export const AVISO_CONCRETADO =
+  "Al terminar el recorrido, tocá 'Avisar viaje concretado' arriba en el tablero e ingresá tu patente para sumar +1 árbol nativo y obtener tu pase de beneficios."
+
+export const PERFIL_ETIQUETA = {
+  vecino: 'Vecino de la región',
+  turista: 'Turista / Visitante',
+} as const
+
 export const ARBOLES_BASE = 950
 export const PINOS_BASE = 4755
 export const KG_CO2_POR_ARBOL = 22

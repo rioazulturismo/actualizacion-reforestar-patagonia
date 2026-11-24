@@ -23,6 +23,7 @@ export type Viaje = {
   asientos: number
   aporte: number
   baul: string
+  vehiculo: string
   perfil: Perfil
   localidad: string | null
   vinculo: Vinculo | null
@@ -53,6 +54,8 @@ export type NuevoViaje = {
   asientos: number
   aporte: number
   baul: string
+  vehiculo: string
+  patente: string
   perfil: Perfil
   localidad: string | null
   vinculo: Vinculo | null
@@ -74,6 +77,7 @@ export type NuevoPedido = {
   nombre: string
   whatsapp: string
   email: string
+  consentimiento_pasajero: boolean
 }
 
 export type Impacto = {
@@ -95,7 +99,7 @@ async function fetchViajes(): Promise<Viaje[]> {
   if (!sb) return []
   const { data, error } = await sb
     .from('viajes')
-    .select('id,origen,destino,fecha,hora,asientos,aporte,baul,perfil,localidad,vinculo,nombre,concretado,created_at')
+    .select('id,origen,destino,fecha,hora,asientos,aporte,baul,vehiculo,perfil,localidad,vinculo,nombre,concretado,created_at')
     .order('fecha', { ascending: true })
     .order('hora', { ascending: true })
     .limit(300)
@@ -159,20 +163,43 @@ export async function crearPedido(registro: NuevoPedido) {
   await mutate('pedidos')
 }
 
-export async function marcarViajeConcretado(id: string): Promise<string> {
+export type PaseConcretado = {
+  codigo: string
+  origen: string
+  destino: string
+  fecha: string
+  km: number
+  expira_at: string
+}
+
+export async function marcarViajeConcretado(
+  id: string,
+  patente: string,
+): Promise<PaseConcretado> {
   const sb = getSupabase()
   if (!sb) throw new Error('sin-conexion')
-  const { data, error } = await sb.rpc('marcar_viaje_concretado', { p_id: id })
-  if (error || !data) throw error ?? new Error('sin-codigo')
+  const { data, error } = await sb.rpc('marcar_viaje_concretado', {
+    p_id: id,
+    p_patente: patente,
+  })
+  if (error) throw new Error(error.message)
+  if (!data) throw new Error('sin-codigo')
   await Promise.all([mutate('viajes'), mutate('impacto')])
-  return String(data)
+  return data as PaseConcretado
+}
+
+export type ContactoHabilitado = {
+  whatsapp: string
+  patente: string | null
+  codigo: string
+  expira_at: string
 }
 
 export async function obtenerContacto(
   tipo: 'viaje' | 'pedido',
   id: string,
   acepta: boolean,
-): Promise<{ whatsapp: string; codigo: string }> {
+): Promise<ContactoHabilitado> {
   const sb = getSupabase()
   if (!sb) throw new Error('sin-conexion')
   const { data, error } = await sb.rpc('obtener_contacto', {
@@ -181,11 +208,11 @@ export async function obtenerContacto(
     p_acepta: acepta,
   })
   if (error || !data) throw error ?? new Error('sin-contacto')
-  return data as { whatsapp: string; codigo: string }
+  return data as ContactoHabilitado
 }
 
 export type ResultadoCodigo =
-  | { valida: false }
+  | { valida: false; vencido?: boolean }
   | {
       valida: true
       tipo: 'viaje' | 'pedido'
@@ -194,6 +221,7 @@ export type ResultadoCodigo =
       fecha: string
       perfil: Perfil
       concretado: boolean
+      expira_at: string
     }
 
 export async function validarCodigoLugar(codigo: string): Promise<ResultadoCodigo> {

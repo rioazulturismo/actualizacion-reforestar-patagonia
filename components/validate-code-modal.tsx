@@ -5,7 +5,7 @@ import { CheckCircle2, XCircle } from 'lucide-react'
 import { Modal } from '@/components/modal'
 import { VerifiedBadge } from '@/components/verified-badge'
 import { validarCodigoLugar, type ResultadoCodigo } from '@/lib/data'
-import { formatFecha } from '@/lib/format'
+import { formatFecha, formatVigencia } from '@/lib/format'
 import { btnOutline, btnPrimary, inputClass } from '@/lib/styles'
 
 export function ValidateCodeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -97,7 +97,10 @@ function ValidateForm({ onClose }: { onClose: () => void }) {
             </div>
           </dl>
           <VerifiedBadge perfil={resultado.perfil} className="mt-3" />
-          <p className="mt-3 text-xs text-forest/80">
+          <p className="mt-3 text-xs font-semibold text-forest">
+            Vigente hasta el <span className="capitalize">{formatVigencia(resultado.expira_at)} hs</span>
+          </p>
+          <p className="mt-1 text-xs text-forest/80">
             Podés otorgar el beneficio de Comercio Aliado a esta persona.
           </p>
         </div>
@@ -109,7 +112,9 @@ function ValidateForm({ onClose }: { onClose: () => void }) {
           className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm font-semibold text-destructive"
         >
           <XCircle className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-          Código no válido. No corresponde a un viaje de la red.
+          {resultado.vencido
+            ? 'Código vencido. Los pases son válidos por 72 hs desde su emisión.'
+            : 'Código no válido. No corresponde a un viaje de la red.'}
         </p>
       )}
 

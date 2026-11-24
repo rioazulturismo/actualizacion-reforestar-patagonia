@@ -4,18 +4,25 @@ import { useId, useMemo, useState } from 'react'
 import { CheckCircle2, Lock } from 'lucide-react'
 import { AirportSticker } from '@/components/airport-sticker'
 import { Modal } from '@/components/modal'
-import { BAULES, EQUIPAJES, FRANJAS, NODOS_OFICIALES, VINCULOS } from '@/lib/config'
+import {
+  AVISO_CONCRETADO,
+  BAULES,
+  CONSENTIMIENTO_PASAJERO,
+  DECLARACION_CONDUCTOR,
+  EQUIPAJES,
+  FRANJAS,
+  NODOS_OFICIALES,
+  PERFIL_ETIQUETA,
+  VINCULOS,
+} from '@/lib/config'
 import { crearPedido, crearViaje, type Perfil } from '@/lib/data'
-import { hoyAR } from '@/lib/format'
+import { hoyAR, normalizarPatente, patenteValida } from '@/lib/format'
 import { btnOutline, btnPrimary, inputClass } from '@/lib/styles'
 
 type PublishModalProps = {
   tipo: 'viaje' | 'pedido' | null
   onClose: () => void
 }
-
-const DECLARACION_CONDUCTOR =
-  'Declaro tener DNI, licencia de conducir vigente, seguro y VTV/RTO al día, me comprometo a avisar al finalizar el viaje para sumar el árbol, y acepto que el aporte es solo para dividir combustible.'
 
 export function PublishModal({ tipo, onClose }: PublishModalProps) {
   const esViaje = tipo !== 'pedido'
@@ -49,11 +56,12 @@ function PublishForm({
   const [destino, setDestino] = useState('')
   const [perfil, setPerfil] = useState<Perfil | ''>('')
   const [declaracion, setDeclaracion] = useState(false)
+  const [consentimiento, setConsentimiento] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [listo, setListo] = useState(false)
 
-  const puedePublicar = !esViaje || declaracion
+  const puedePublicar = esViaje ? declaracion : consentimiento
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -72,8 +80,16 @@ function PublishForm({
       setError('Elegí tu perfil comunitario.')
       return
     }
+    if (esViaje && !patenteValida(String(f.get('patente') ?? ''))) {
+      setError('Ingresá una patente válida de 6 o 7 caracteres, por ejemplo AB 123 CD.')
+      return
+    }
     if (!puedePublicar) {
-      setError('Tenés que aceptar la declaración del conductor.')
+      setError(
+        esViaje
+          ? 'Tenés que aceptar la declaración del conductor.'
+          : 'Tenés que aceptar el consentimiento del pasajero.',
+      )
       return
     }
 
@@ -101,6 +117,8 @@ function PublishForm({
           asientos: Number(f.get('asientos')),
           aporte: Math.max(0, Math.round(Number(f.get('aporte') || 0))),
           baul: String(f.get('baul')),
+          vehiculo: String(f.get('vehiculo')).trim(),
+          patente: normalizarPatente(String(f.get('patente'))),
           declaracion_conductor: true,
         })
       } else {
@@ -108,6 +126,7 @@ function PublishForm({
           ...comunes,
           franja: String(f.get('franja')),
           equipaje: String(f.get('equipaje')),
+          consentimiento_pasajero: true,
         })
       }
       setListo(true)
@@ -134,6 +153,11 @@ function PublishForm({
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
           Gracias por sumarte a la red. Tu contacto solo se habilita cuando aceptás coordinar.
         </p>
+        {esViaje && (
+          <p className="mt-4 max-w-sm rounded-lg bg-olive/10 px-3 py-2.5 text-sm text-forest">
+            {AVISO_CONCRETADO}
+          </p>
+        )}
         <button type="button" onClick={onClose} className={`${btnPrimary} mt-6`}>
           Listo
         </button>
@@ -240,6 +264,21 @@ function PublishForm({
             />
           </div>
           <div className="sm:col-span-2">
+            <label htmlFor={`${uid}-vehiculo`} className={labelClass}>
+              Modelo y color del vehículo
+            </label>
+            <input
+              id={`${uid}-vehiculo`}
+              name="vehiculo"
+              type="text"
+              required
+              minLength={3}
+              maxLength={80}
+              placeholder="Ej: Toyota Hilux gris"
+              className={inputClass}
+            />
+          </div>
+          <div className="sm:col-span-2">
             <label htmlFor={`${uid}-baul`} className={labelClass}>
               Lugar en el baúl para equipaje
             </label>
@@ -292,7 +331,7 @@ function PublishForm({
 
       <div className="sm:col-span-2">
         <label htmlFor={`${uid}-nombre`} className={labelClass}>
-          Nombre visible
+          Nombre y apellido
         </label>
         <input
           id={`${uid}-nombre`}
@@ -301,7 +340,7 @@ function PublishForm({
           required
           minLength={2}
           maxLength={80}
-          autoComplete="given-name"
+          autoComplete="name"
           className={inputClass}
         />
       </div>
@@ -313,8 +352,8 @@ function PublishForm({
         <div className="grid gap-2 sm:grid-cols-2">
           {(
             [
-              ['vecino', 'Soy Vecino Verificado', 'Resido en la región'],
-              ['turista', 'Soy Turista Verificado', 'Visito la región'],
+              ['vecino', `Soy ${PERFIL_ETIQUETA.vecino}`, 'Resido en la región'],
+              ['turista', `Soy ${PERFIL_ETIQUETA.turista}`, 'Visito la región'],
             ] as const
           ).map(([valor, titulo, ayuda]) => (
             <label
@@ -389,12 +428,43 @@ function PublishForm({
           <span>{DECLARACION_CONDUCTOR}</span>
         </label>
       )}
+      {!esViaje && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-stone p-4 text-sm leading-snug text-forest sm:col-span-2">
+          <input
+            type="checkbox"
+            required
+            checked={consentimiento}
+            onChange={(e) => setConsentimiento(e.target.checked)}
+            className="mt-0.5 size-4 shrink-0 accent-[#224B28]"
+          />
+          <span>{CONSENTIMIENTO_PASAJERO}</span>
+        </label>
+      )}
 
       <fieldset className="grid gap-4 rounded-xl border border-line p-4 sm:col-span-2 sm:grid-cols-2">
         <legend className="flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-forest">
           <Lock className="size-3.5" aria-hidden="true" />
           Datos privados
         </legend>
+        {esViaje && (
+          <div className="sm:col-span-2">
+            <label htmlFor={`${uid}-patente`} className={labelClass}>
+              Patente del vehículo
+            </label>
+            <input
+              id={`${uid}-patente`}
+              name="patente"
+              type="text"
+              required
+              maxLength={10}
+              placeholder="Ej: AB 123 CD"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              className={`${inputClass} font-mono uppercase tracking-widest`}
+            />
+          </div>
+        )}
         <div>
           <label htmlFor={`${uid}-whatsapp`} className={labelClass}>
             WhatsApp
@@ -425,7 +495,7 @@ function PublishForm({
         </div>
         <p className="rounded-lg bg-olive/10 px-3 py-2.5 text-xs leading-relaxed text-forest sm:col-span-2">
           {esViaje
-            ? 'Tu WhatsApp y correo permanecen ocultos en la publicación pública. Solo se habilitan cuando aceptás coordinar con un pasajero.'
+            ? 'Tu patente, WhatsApp y correo permanecen ocultos en la publicación pública. El pasajero los recibe solo cuando acepta el acuerdo; la patente además te identifica al avisar que el viaje se concretó.'
             : 'Tu WhatsApp y correo permanecen ocultos. Solo se habilitan para el conductor que acepte el acuerdo y te ofrezca lugar.'}
         </p>
       </fieldset>

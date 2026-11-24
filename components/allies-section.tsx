@@ -144,7 +144,7 @@ export function AlliesSection({ onJoin }: { onJoin: () => void }) {
       <div className="mt-12 flex flex-col items-center justify-center gap-3 sm:flex-row">
         <button type="button" onClick={onJoin} className={`${btnPrimary} h-12 px-6 text-base`}>
           <Handshake className="size-5" aria-hidden="true" />
-          Sumar mi comercio como aliado
+          Ver info para sumar mi comercio
         </button>
         <button
           type="button"

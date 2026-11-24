@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Car, CheckCircle2, Download, Plus } from 'lucide-react'
+import { Car, Download, Plus, Sprout } from 'lucide-react'
 import { TripCard } from '@/components/trip-card'
 import type { Filtros } from '@/components/hero-search'
 import { usePedidos, useViajes } from '@/lib/data'
@@ -160,18 +160,6 @@ export function TripsBoard({
 
             <div className="mt-5 border-t border-line pt-5">
               <p className="text-sm leading-relaxed text-forest">
-                ¿Ya hiciste el viaje? Avisanos con tu patente para sumar un árbol nativo y
-                obtener tu Pase de Viaje Sostenible (QR válido por 72 hs) para los Comercios
-                Aliados.
-              </p>
-              <button type="button" onClick={onConcretado} className={`${btnOutline} mt-3 w-full`}>
-                <CheckCircle2 className="size-4" aria-hidden="true" />
-                Avisar viaje concretado
-              </button>
-            </div>
-
-            <div className="mt-5 border-t border-line pt-5">
-              <p className="text-sm leading-relaxed text-forest">
                 ¿Te gustó la idea y querés darle aún más vida al bosque? No es
                 obligatorio para viajar, pero si querés sumar más árboles, podés hacer
                 tu aporte voluntario:
@@ -197,6 +185,24 @@ export function TripsBoard({
                 </p>
               </div>
             )}
+          </div>
+
+          <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed border-[#8C9E1E]/50 bg-white p-6 text-center">
+            <span className="flex size-12 items-center justify-center rounded-full bg-[#8C9E1E]/15 text-[#8C9E1E]">
+              <Sprout className="size-6" aria-hidden="true" />
+            </span>
+            <p className="mt-4 text-sm leading-relaxed text-forest">
+              ¿Ya hiciste el viaje? Avisanos con tu patente para sumar un árbol nativo y
+              obtener tu Pase de Viaje Sostenible (QR válido por 72 hs) para los Comercios
+              Aliados.
+            </p>
+            <button
+              type="button"
+              onClick={onConcretado}
+              className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#8C9E1E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#7a8a19] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C9E1E] focus-visible:ring-offset-2"
+            >
+              ✓ Avisar viaje concretado
+            </button>
           </div>
         </aside>
       </div>

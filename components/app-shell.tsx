@@ -25,6 +25,19 @@ import { usePwaInstall } from '@/lib/use-pwa-install'
 type ModalActivo = 'viaje' | 'pedido' | 'donar' | 'aliado' | 'instalar' | 'concretado' | null
 const PUBLICAR_PENDIENTE_KEY = 'reforestar-publicar-pendiente'
 
+const MOTIVOS_VISITA = ['Turismo', 'Trabajo', 'Personal', 'Otro']
+
+function perfilCompleto(user: User | null) {
+  if (!user) return false
+  const metadata = user.user_metadata ?? {}
+  const datosBase = ['first_name', 'last_name', 'dni', 'phone'].every(
+    (key) => typeof metadata[key] === 'string' && metadata[key].trim().length > 0,
+  )
+  if (!datosBase || !user.email) return false
+  if (metadata.community_profile === 'vecino') return Boolean(metadata.locality?.trim())
+  return metadata.community_profile === 'visitante' && MOTIVOS_VISITA.includes(metadata.visit_reason)
+}
+
 export function AppShell() {
   const [modal, setModal] = useState<ModalActivo>(null)
   const [authOpen, setAuthOpen] = useState(false)
@@ -66,6 +79,13 @@ export function AppShell() {
   useEffect(() => {
     if (!authReady || !authUser) return
     const pendiente = window.sessionStorage.getItem(PUBLICAR_PENDIENTE_KEY)
+    if (!perfilCompleto(authUser)) {
+      if (pendiente === 'viaje' || pendiente === 'pedido') {
+        setPublishAfterAuth(pendiente)
+        setAuthOpen(true)
+      }
+      return
+    }
     if (pendiente === 'viaje' || pendiente === 'pedido') {
       window.sessionStorage.removeItem(PUBLICAR_PENDIENTE_KEY)
       setPublishAfterAuth(null)
@@ -75,7 +95,7 @@ export function AppShell() {
   }, [authReady, authUser])
 
   const abrirPublicacion = (tipo: 'viaje' | 'pedido') => {
-    if (authUser) {
+    if (perfilCompleto(authUser)) {
       setModal(tipo)
       return
     }
@@ -86,6 +106,10 @@ export function AppShell() {
 
   const autenticar = (user: User) => {
     setAuthUser(user)
+    if (!perfilCompleto(user)) {
+      setAuthOpen(true)
+      return
+    }
     setAuthOpen(false)
     const pendiente = publishAfterAuth ?? window.sessionStorage.getItem(PUBLICAR_PENDIENTE_KEY)
     if (pendiente === 'viaje' || pendiente === 'pedido') {
@@ -93,6 +117,11 @@ export function AppShell() {
       setPublishAfterAuth(null)
       setModal(pendiente)
     }
+  }
+
+  const solicitarAutenticacion = () => {
+    setPublishAfterAuth(null)
+    setAuthOpen(true)
   }
 
   const cerrarAuth = () => {
@@ -138,11 +167,13 @@ export function AppShell() {
         <TripsBoard
           filtros={filtros}
           showInstall={!pwa.installed}
+          canCoordinate={perfilCompleto(authUser)}
           onPublishViaje={() => abrirPublicacion('viaje')}
           onPublishPedido={() => abrirPublicacion('pedido')}
           onDonate={() => setModal('donar')}
           onInstall={instalar}
           onConcretado={() => setModal('concretado')}
+          onAuthRequired={solicitarAutenticacion}
         />
         <ImpactSection impacto={impacto} viajes={viajes ?? []} />
         <AlliesSection onJoin={() => setModal('aliado')} />
@@ -158,10 +189,17 @@ export function AppShell() {
         Publicar viaje
       </button>
 
-      <AuthModal open={authOpen} onClose={cerrarAuth} onAuthenticated={autenticar} />
+      <AuthModal
+        key={authUser?.id ?? 'anonymous'}
+        open={authOpen}
+        onClose={cerrarAuth}
+        onAuthenticated={autenticar}
+        profileUser={authUser}
+      />
       <PublishModal
         tipo={modal === 'viaje' || modal === 'pedido' ? modal : null}
         onClose={cerrar}
+        user={authUser}
       />
       <DonateModal
         open={modal === 'donar'}

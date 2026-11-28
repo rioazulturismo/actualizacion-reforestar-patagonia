@@ -13,21 +13,25 @@ type Tab = 'viajes' | 'pedidos'
 type TripsBoardProps = {
   filtros: Filtros
   showInstall: boolean
+  canCoordinate: boolean
   onPublishViaje: () => void
   onPublishPedido: () => void
   onDonate: () => void
   onInstall: () => void
   onConcretado: () => void
+  onAuthRequired: () => void
 }
 
 export function TripsBoard({
   filtros,
   showInstall,
+  canCoordinate,
   onPublishViaje,
   onPublishPedido,
   onDonate,
   onInstall,
   onConcretado,
+  onAuthRequired,
 }: TripsBoardProps) {
   const [tab, setTab] = useState<Tab>('viajes')
   const viajes = useViajes()
@@ -60,11 +64,11 @@ export function TripsBoard({
       </h2>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div
               role="tablist"
               aria-label="Tipo de publicación"
-              className="inline-flex rounded-xl border border-line bg-white p-1"
+              className="inline-flex w-fit rounded-xl border border-line bg-white p-1"
             >
               {(
                 [
@@ -91,14 +95,23 @@ export function TripsBoard({
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={tab === 'viajes' ? onPublishViaje : onPublishPedido}
-              className={`${btnOutline} h-10`}
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              {tab === 'viajes' ? 'Publicar viaje' : 'Publicar pedido'}
-            </button>
+            <div className="flex min-w-0 items-center gap-2 lg:ml-2 lg:flex-1 lg:justify-between">
+              <button
+                type="button"
+                onClick={tab === 'viajes' ? onPublishViaje : onPublishPedido}
+                className={`${btnOutline} h-10 min-w-0 flex-1 px-2 text-xs sm:flex-none sm:px-4 sm:text-sm lg:flex-none lg:whitespace-nowrap`}
+              >
+                <Plus className="size-4 shrink-0" aria-hidden="true" />
+                {tab === 'viajes' ? 'Publicar viaje' : 'Publicar pedido'}
+              </button>
+              <button
+                type="button"
+                onClick={onConcretado}
+                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-[#8ea100] px-2 text-xs font-semibold leading-tight text-white transition-colors hover:bg-[#7d8e00] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8ea100] focus-visible:ring-offset-2 sm:flex-none sm:px-4 sm:text-sm lg:flex-none lg:whitespace-nowrap"
+              >
+                ✓ Avisar viaje concretado
+              </button>
+            </div>
           </div>
 
           <div
@@ -137,9 +150,13 @@ export function TripsBoard({
                 </button>
               </div>
             ) : tab === 'viajes' ? (
-              viajesVisibles.map((v) => <TripCard key={v.id} tipo="viaje" item={v} />)
+              viajesVisibles.map((v) => (
+                <TripCard key={v.id} tipo="viaje" item={v} canCoordinate={canCoordinate} onAuthRequired={onAuthRequired} />
+              ))
             ) : (
-              pedidosVisibles.map((p) => <TripCard key={p.id} tipo="pedido" item={p} />)
+              pedidosVisibles.map((p) => (
+                <TripCard key={p.id} tipo="pedido" item={p} canCoordinate={canCoordinate} onAuthRequired={onAuthRequired} />
+              ))
             )}
           </div>
         </div>
@@ -174,9 +191,9 @@ export function TripsBoard({
                 <button
                   type="button"
                   onClick={onInstall}
-                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-medium text-forest transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss"
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#234321] bg-[#234321] px-3 text-sm font-medium text-white transition-colors hover:bg-[#1b3519] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss"
                 >
-                  <Download className="size-4" aria-hidden="true" />
+                  <Download className="size-4 text-white" aria-hidden="true" />
                   Bajar como aplicación para tu pantalla
                 </button>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -196,13 +213,6 @@ export function TripsBoard({
               obtener tu Pase de Viaje Sostenible (QR válido por 72 hs) para los Comercios
               Aliados.
             </p>
-            <button
-              type="button"
-              onClick={onConcretado}
-              className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#8C9E1E] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#7a8a19] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8C9E1E] focus-visible:ring-offset-2"
-            >
-              ✓ Avisar viaje concretado
-            </button>
           </div>
         </aside>
       </div>

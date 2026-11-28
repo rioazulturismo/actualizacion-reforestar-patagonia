@@ -13,18 +13,25 @@ export const ALLY_WHATSAPP_URL = `https://wa.me/${ONG_WHATSAPP}?text=Hola%20Refo
 
 export const NODOS_OFICIALES = [
   'Bariloche Centro · Puerto San Carlos',
-  'Aeropuerto Bariloche · BRC',
+  'Aeropuerto de Bariloche',
   'Bariloche Sur · Rotonda R40/258',
+  'Wharton · ANPRALE, El Bolsón',
   'El Bolsón Centro · Plaza Pagano',
-  'Cruce Lago Puelo · R40/45',
+  'Cruce R40 y R45 · Lago Puelo',
   'Lago Puelo Centro · Centro',
+  'Intendencia Parque Nacional Lago Puelo',
+  'YPF · El Hoyo',
+  'SUM Puerto Patriada · El Hoyo',
   'Epuyén · PetroChubut',
+  'Plaza Central V. Calderón · Cholila',
   'Terminal Esquel · Terminal de ómnibus',
-  'Aeropuerto de Esquel (EQS) · EQS',
-  'Plaza Trevelin · Plaza central',
+  'Aeropuerto de Esquel',
+  'Plaza Central Fontana · Trevelin',
 ] as const
 
 export const NODOS_AEROPUERTO: readonly string[] = [
+  'Aeropuerto de Bariloche',
+  'Aeropuerto de Esquel',
   'Aeropuerto Bariloche · BRC',
   'Aeropuerto de Esquel (EQS) · EQS',
 ]

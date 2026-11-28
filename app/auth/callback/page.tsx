@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { sincronizarPerfil } from '@/lib/data'
 import { getSupabase } from '@/lib/supabase/client'
 
 export default function AuthCallbackPage() {
@@ -24,7 +23,6 @@ export default function AuthCallbackPage() {
         setError(true)
         return
       }
-      if (data.session?.user) void sincronizarPerfil(data.session.user)
       router.replace('/')
     })
     return () => {

@@ -17,11 +17,86 @@ const lora = Lora({
   display: 'swap',
 })
 
+const siteUrl = 'https://viajescompartidos.reforestarpatagonia.org'
+const organizationId = `${siteUrl}/#organization`
+const metadataDescription =
+  'Red comunitaria gratuita y solidaria de carpooling para compartir gastos de combustible en el corredor andino patagónico de la Ruta 40: San Carlos de Bariloche, El Bolsón, Lago Puelo, El Hoyo, Epuyén, Cholila, Esquel y Trevelin. Impulsada por la asociación civil Reforestar Patagonia; cada viaje compartido concretado se transforma en la plantación de un árbol nativo.'
+const localidades = [
+  'San Carlos de Bariloche',
+  'El Bolsón',
+  'Lago Puelo',
+  'El Hoyo',
+  'Epuyén',
+  'Cholila',
+  'Esquel',
+  'Trevelin',
+]
+const areaServida = [
+  { '@type': 'Place', name: 'Comarca Andina' },
+  ...localidades.map((name) => ({ '@type': 'City', name })),
+]
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': organizationId,
+      name: 'Reforestar Patagonia',
+      url: 'https://reforestarpatagonia.org',
+      description:
+        'Asociación civil que impulsa la restauración del bosque nativo y la movilidad comunitaria sostenible en la Patagonia.',
+      sameAs: ['https://instagram.com/reforestarpatagonia'],
+      areaServed: areaServida,
+    },
+    {
+      '@type': 'WebApplication',
+      name: 'Viajes Compartidos Sostenibles — Reforestar Patagonia',
+      url: siteUrl,
+      applicationCategory: 'TravelApplication',
+      operatingSystem: 'Any',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'ARS' },
+      description: metadataDescription,
+      provider: { '@id': organizationId },
+      areaServed: areaServida,
+    },
+  ],
+}
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: 'Viajes Compartidos Sostenibles · Reforestar Patagonia',
-  description:
-    'Movilidad comunitaria y voluntaria entre Bariloche, la Comarca Andina, Esquel y Trevelin. Compartí tu viaje y sumá un árbol nativo a la restauración del bosque.',
-  applicationName: 'Viajes Sostenibles',
+  description: metadataDescription,
+  applicationName: 'Viajes Compartidos Sostenibles',
+  keywords: [
+    'viajes compartidos Patagonia',
+    'carpooling Ruta 40',
+    'compartir gastos de combustible',
+    'Bariloche',
+    'El Bolsón',
+    'Comarca Andina',
+    'Lago Puelo',
+    'El Hoyo',
+    'Epuyén',
+    'Cholila',
+    'Esquel',
+    'Trevelin',
+    'Reforestar Patagonia',
+    'árboles nativos',
+  ],
+  alternates: { canonical: siteUrl },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
   manifest: '/manifest.json',
   icons: {
     icon: '/logo-reforestar.png',
@@ -34,10 +109,18 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'Viajes Compartidos Sostenibles · Reforestar Patagonia',
-    description:
-      'Compartí tu viaje, dividí gastos y ayudá a financiar árboles nativos en la Patagonia.',
+    description: metadataDescription,
+    url: siteUrl,
+    siteName: 'Reforestar Patagonia',
     locale: 'es_AR',
     type: 'website',
+    images: [{ url: '/hero-patagonia.png', alt: 'Corredor andino patagónico' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Viajes Compartidos Sostenibles · Reforestar Patagonia',
+    description: metadataDescription,
+    images: ['/hero-patagonia.png'],
   },
 }
 
@@ -58,6 +141,12 @@ export default function RootLayout({
       <head>
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/logo-reforestar.png" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(structuredData).replace(/</g, '\\u003c'),
+          }}
+        />
       </head>
       <body className="overflow-x-hidden antialiased">
         {children}

@@ -15,17 +15,28 @@ import { AirportSticker } from '@/components/airport-sticker'
 import { Modal } from '@/components/modal'
 import { PaseViaje } from '@/components/pase-viaje'
 import { VerifiedBadge } from '@/components/verified-badge'
-import { obtenerContacto, type ContactoHabilitado, type Pedido, type Viaje } from '@/lib/data'
+import { obtenerContacto, obtenerVehiculoPrivado, type ContactoHabilitado, type Pedido, type Viaje } from '@/lib/data'
 import { formatARS, formatFecha, formatHora, formatPatente, linkWhatsApp } from '@/lib/format'
 import { btnMoss, btnOutline, btnPrimary } from '@/lib/styles'
 
-type TripCardProps = { tipo: 'viaje'; item: Viaje } | { tipo: 'pedido'; item: Pedido }
+type TripCardProps = (
+  | { tipo: 'viaje'; item: Viaje }
+  | { tipo: 'pedido'; item: Pedido }
+) & { canCoordinate: boolean; onAuthRequired: () => void }
 
 export function TripCard(props: TripCardProps) {
-  const { tipo, item } = props
+  const { tipo, item, canCoordinate, onAuthRequired } = props
   const [coordinar, setCoordinar] = useState(false)
 
   const esViaje = tipo === 'viaje'
+
+  const abrirCoordinacion = () => {
+    if (!canCoordinate) {
+      onAuthRequired()
+      return
+    }
+    setCoordinar(true)
+  }
 
   const detalle =
     tipo === 'viaje'
@@ -130,7 +141,7 @@ export function TripCard(props: TripCardProps) {
           </div>
         </div>
 
-        <button type="button" onClick={() => setCoordinar(true)} className={`${btnMoss} h-10`}>
+        <button type="button" onClick={abrirCoordinacion} className={`${btnMoss} h-10`}>
           <MessageCircle className="size-4" aria-hidden="true" />
           {esViaje ? 'Coordinar viaje' : 'Ofrecer lugar'}
         </button>
@@ -178,7 +189,13 @@ function AcuerdoContacto({
     setCargando(true)
     setError(false)
     try {
-      setContacto(await obtenerContacto(tipo, item.id, acepta))
+      const habilitado = await obtenerContacto(tipo, item.id, acepta)
+      if (tipo === 'viaje') {
+        const vehiculo = await obtenerVehiculoPrivado(item.id)
+        setContacto({ ...habilitado, vehiculo })
+      } else {
+        setContacto(habilitado)
+      }
     } catch {
       setError(true)
     } finally {
@@ -200,7 +217,7 @@ function AcuerdoContacto({
         {contacto.patente && (
           <p className="rounded-xl border border-line bg-stone px-4 py-3 text-sm text-forest">
             Vehículo de {item.nombre}:{' '}
-            {'vehiculo' in item && <span className="font-semibold">{item.vehiculo} · </span>}
+            {contacto.vehiculo && <span className="font-semibold">{contacto.vehiculo} · </span>}
             patente{' '}
             <span className="font-mono text-base font-bold tracking-widest">
               {formatPatente(contacto.patente)}

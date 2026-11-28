@@ -99,12 +99,16 @@ async function fetchViajes(): Promise<Viaje[]> {
   if (!sb) return []
   const { data, error } = await sb
     .from('viajes')
-    .select('id,origen,destino,fecha,hora,asientos,aporte,baul,vehiculo,perfil,localidad,vinculo,nombre,concretado,created_at')
+    .select('id,origen,destino,fecha,hora,asientos,aporte,baul,perfil,localidad,vinculo,concretado,created_at')
     .order('fecha', { ascending: true })
     .order('hora', { ascending: true })
     .limit(300)
   if (error) throw error
-  return (data ?? []) as Viaje[]
+  return (data ?? []).map((viaje) => ({
+    ...viaje,
+    vehiculo: 'Vehículo reservado para coordinación',
+    nombre: 'Integrante de la comunidad',
+  })) as Viaje[]
 }
 
 async function fetchPedidos(): Promise<Pedido[]> {
@@ -112,11 +116,14 @@ async function fetchPedidos(): Promise<Pedido[]> {
   if (!sb) return []
   const { data, error } = await sb
     .from('pedidos_viaje')
-    .select('id,origen,destino,fecha,franja,equipaje,perfil,localidad,vinculo,nombre,created_at')
+    .select('id,origen,destino,fecha,franja,equipaje,perfil,localidad,vinculo,created_at')
     .order('fecha', { ascending: true })
     .limit(300)
   if (error) throw error
-  return (data ?? []) as Pedido[]
+  return (data ?? []).map((pedido) => ({
+    ...pedido,
+    nombre: 'Integrante de la comunidad',
+  })) as Pedido[]
 }
 
 async function fetchImpacto(): Promise<Impacto> {
@@ -147,18 +154,49 @@ export function useImpacto() {
   return data ?? IMPACTO_BASE
 }
 
-export async function crearViaje(registro: NuevoViaje) {
+export async function sincronizarPerfil(user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> }, nombre?: string) {
+  const sb = getSupabase()
+  if (!sb) return
+  const nombrePerfil =
+    nombre?.trim() ||
+    String(user.user_metadata?.display_name ?? user.user_metadata?.full_name ?? user.user_metadata?.name ?? user.email ?? 'Usuario')
+  const perfil = { id: user.id, nombre: nombrePerfil, email: user.email ?? null }
+  const { error } = await sb.from('profiles').upsert(perfil, { onConflict: 'id' })
+  if (!error) return
+  if (error.code === 'PGRST204' || error.code === '42703' || error.message.toLowerCase().includes('email')) {
+    await sb.from('profiles').upsert(
+      { id: user.id, nombre: nombrePerfil },
+      { onConflict: 'id' },
+    )
+  }
+}
+
+export async function obtenerNombrePerfil(userId: string): Promise<string | null> {
+  const sb = getSupabase()
+  if (!sb) return null
+  const { data, error } = await sb.from('profiles').select('nombre').eq('id', userId).maybeSingle()
+  if (error || !data || typeof data.nombre !== 'string') return null
+  return data.nombre
+}
+
+async function obtenerUsuarioAutenticado() {
   const sb = getSupabase()
   if (!sb) throw new Error('sin-conexion')
-  const { error } = await sb.from('viajes').insert(registro)
+  const { data, error } = await sb.auth.getUser()
+  if (error || !data.user) throw new Error('sin-sesion')
+  return { sb, userId: data.user.id }
+}
+
+export async function crearViaje(registro: NuevoViaje) {
+  const { sb, userId } = await obtenerUsuarioAutenticado()
+  const { error } = await sb.from('viajes').insert({ ...registro, user_id: userId })
   if (error) throw error
   await mutate('viajes')
 }
 
 export async function crearPedido(registro: NuevoPedido) {
-  const sb = getSupabase()
-  if (!sb) throw new Error('sin-conexion')
-  const { error } = await sb.from('pedidos_viaje').insert(registro)
+  const { sb, userId } = await obtenerUsuarioAutenticado()
+  const { error } = await sb.from('pedidos_viaje').insert({ ...registro, user_id: userId })
   if (error) throw error
   await mutate('pedidos')
 }
@@ -191,8 +229,21 @@ export async function marcarViajeConcretado(
 export type ContactoHabilitado = {
   whatsapp: string
   patente: string | null
+  vehiculo?: string | null
   codigo: string
   expira_at: string
+}
+
+export async function obtenerVehiculoPrivado(id: string): Promise<string | null> {
+  const sb = getSupabase()
+  if (!sb) return null
+  const { data, error } = await sb
+    .from('viajes')
+    .select('vehiculo')
+    .eq('id', id)
+    .maybeSingle()
+  if (error || !data || typeof data.vehiculo !== 'string') return null
+  return data.vehiculo
 }
 
 export async function obtenerContacto(

@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, useMemo, useState } from 'react'
+import type { User } from '@supabase/supabase-js'
 import { CheckCircle2, Lock } from 'lucide-react'
 import { AirportSticker } from '@/components/airport-sticker'
 import { Modal } from '@/components/modal'
@@ -12,19 +13,19 @@ import {
   EQUIPAJES,
   FRANJAS,
   NODOS_OFICIALES,
-  PERFIL_ETIQUETA,
-  VINCULOS,
 } from '@/lib/config'
 import { crearPedido, crearViaje, type Perfil } from '@/lib/data'
 import { hoyAR, normalizarPatente, patenteValida } from '@/lib/format'
+import { getSupabase } from '@/lib/supabase/client'
 import { btnOutline, btnPrimary, inputClass } from '@/lib/styles'
 
 type PublishModalProps = {
   tipo: 'viaje' | 'pedido' | null
   onClose: () => void
+  user: User | null
 }
 
-export function PublishModal({ tipo, onClose }: PublishModalProps) {
+export function PublishModal({ tipo, onClose, user }: PublishModalProps) {
   const esViaje = tipo !== 'pedido'
   return (
     <Modal
@@ -37,7 +38,7 @@ export function PublishModal({ tipo, onClose }: PublishModalProps) {
           : 'Contale a los conductores de la región que estás buscando lugar.'
       }
     >
-      {tipo && <PublishForm tipo={tipo} onClose={onClose} />}
+      {tipo && <PublishForm tipo={tipo} onClose={onClose} user={user} />}
     </Modal>
   )
 }
@@ -45,16 +46,23 @@ export function PublishModal({ tipo, onClose }: PublishModalProps) {
 function PublishForm({
   tipo,
   onClose,
+  user,
 }: {
   tipo: 'viaje' | 'pedido'
   onClose: () => void
+  user: User | null
 }) {
   const uid = useId()
   const esViaje = tipo === 'viaje'
   const hoy = useMemo(() => hoyAR(), [])
+  const metadata = user?.user_metadata ?? {}
+  const nombreCompleto = `${String(metadata.first_name ?? '')} ${String(metadata.last_name ?? '')}`.trim()
+  const perfil: Perfil = metadata.community_profile === 'vecino' ? 'vecino' : 'turista'
+  const localidadPerfil = perfil === 'vecino' ? String(metadata.locality ?? '') : null
+  const correoPerfil = user?.email ?? String(metadata.email ?? '')
+  const telefonoPerfil = String(metadata.phone ?? '')
   const [origen, setOrigen] = useState('')
   const [destino, setDestino] = useState('')
-  const [perfil, setPerfil] = useState<Perfil | ''>('')
   const [declaracion, setDeclaracion] = useState(false)
   const [consentimiento, setConsentimiento] = useState(false)
   const [enviando, setEnviando] = useState(false)
@@ -74,10 +82,6 @@ function PublishForm({
     }
     if (whatsapp.length < 8 || whatsapp.length > 15) {
       setError('Ingresá un WhatsApp válido, con código de área y sin 0 ni 15.')
-      return
-    }
-    if (!perfil) {
-      setError('Elegí tu perfil comunitario.')
       return
     }
     if (esViaje && !patenteValida(String(f.get('patente') ?? ''))) {
@@ -100,25 +104,30 @@ function PublishForm({
       destino,
       fecha: String(f.get('fecha')),
       perfil,
-      localidad: perfil === 'vecino' ? String(f.get('localidad') ?? '').trim() : null,
-      vinculo:
-        perfil === 'turista'
-          ? (String(f.get('vinculo')) as (typeof VINCULOS)[number])
-          : null,
-      nombre: String(f.get('nombre')).trim(),
+      localidad: localidadPerfil,
+      vinculo: null,
+      nombre: 'Integrante de la comunidad',
       whatsapp,
       email: String(f.get('email')).trim(),
     }
     try {
       if (esViaje) {
+        const vehiculo = String(f.get('vehiculo')).trim()
+        const patente = normalizarPatente(String(f.get('patente')))
+        const supabase = getSupabase()
+        if (!supabase || !user) throw new Error('sin-sesion')
+        const { error: profileError } = await supabase.auth.updateUser({
+          data: { ...metadata, vehicle: vehiculo, license_plate: patente },
+        })
+        if (profileError) throw profileError
         await crearViaje({
           ...comunes,
           hora: String(f.get('hora')),
           asientos: Number(f.get('asientos')),
           aporte: Math.max(0, Math.round(Number(f.get('aporte') || 0))),
           baul: String(f.get('baul')),
-          vehiculo: String(f.get('vehiculo')).trim(),
-          patente: normalizarPatente(String(f.get('patente'))),
+          vehiculo,
+          patente,
           declaracion_conductor: true,
         })
       } else {
@@ -134,7 +143,9 @@ function PublishForm({
       setError(
         err instanceof Error && err.message === 'sin-conexion'
           ? 'No hay conexión con el servidor todavía. Intentá de nuevo en unos minutos.'
-          : 'No pudimos guardar la publicación. Revisá los datos e intentá nuevamente.',
+          : err instanceof Error && err.message === 'sin-sesion'
+            ? 'Tu sesión venció. Ingresá nuevamente para publicar.'
+            : 'No pudimos guardar la publicación. Revisá los datos e intentá nuevamente.',
       )
     } finally {
       setEnviando(false)
@@ -275,6 +286,7 @@ function PublishForm({
               minLength={3}
               maxLength={80}
               placeholder="Ej: Toyota Hilux gris"
+              defaultValue={String(metadata.vehicle ?? '')}
               className={inputClass}
             />
           </div>
@@ -339,82 +351,14 @@ function PublishForm({
           type="text"
           required
           minLength={2}
-          maxLength={80}
+          maxLength={120}
           autoComplete="name"
+          defaultValue={nombreCompleto}
+          readOnly
           className={inputClass}
         />
       </div>
 
-      <fieldset className="grid gap-3 rounded-xl border border-line p-4 sm:col-span-2">
-        <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-forest">
-          Perfil comunitario
-        </legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {(
-            [
-              ['vecino', `Soy ${PERFIL_ETIQUETA.vecino}`, 'Resido en la región'],
-              ['turista', `Soy ${PERFIL_ETIQUETA.turista}`, 'Visito la región'],
-            ] as const
-          ).map(([valor, titulo, ayuda]) => (
-            <label
-              key={valor}
-              className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm transition-colors ${
-                perfil === valor ? 'border-forest bg-forest/5' : 'border-line bg-white hover:bg-stone'
-              }`}
-            >
-              <input
-                type="radio"
-                name="perfil"
-                value={valor}
-                required
-                checked={perfil === valor}
-                onChange={() => setPerfil(valor)}
-                className="mt-0.5 size-4 shrink-0 accent-[#224B28]"
-              />
-              <span>
-                <span className="block font-semibold text-forest">{titulo}</span>
-                <span className="block text-xs text-muted-foreground">{ayuda}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-
-        {perfil === 'vecino' && (
-          <div>
-            <label htmlFor={`${uid}-localidad`} className={labelClass}>
-              Localidad de residencia
-            </label>
-            <input
-              id={`${uid}-localidad`}
-              name="localidad"
-              type="text"
-              required
-              minLength={2}
-              maxLength={80}
-              placeholder="Ej: El Bolsón"
-              autoComplete="address-level2"
-              className={inputClass}
-            />
-          </div>
-        )}
-        {perfil === 'turista' && (
-          <div>
-            <label htmlFor={`${uid}-vinculo`} className={labelClass}>
-              Mi viaje está vinculado a
-            </label>
-            <select id={`${uid}-vinculo`} name="vinculo" required defaultValue="" className={inputClass}>
-              <option value="" disabled>
-                Elegí una opción
-              </option>
-              {VINCULOS.map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </fieldset>
 
       {esViaje && (
         <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-stone p-4 text-sm leading-snug text-forest sm:col-span-2">
@@ -461,6 +405,7 @@ function PublishForm({
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
+              defaultValue={String(metadata.license_plate ?? '')}
               className={`${inputClass} font-mono uppercase tracking-widest`}
             />
           </div>
@@ -476,6 +421,8 @@ function PublishForm({
             required
             autoComplete="tel"
             placeholder="Ej: 2944 123456"
+            defaultValue={telefonoPerfil}
+            readOnly
             className={inputClass}
           />
         </div>
@@ -490,12 +437,14 @@ function PublishForm({
             required
             maxLength={120}
             autoComplete="email"
+            defaultValue={correoPerfil}
+            readOnly
             className={inputClass}
           />
         </div>
         <p className="rounded-lg bg-olive/10 px-3 py-2.5 text-xs leading-relaxed text-forest sm:col-span-2">
           {esViaje
-            ? 'Tu patente, WhatsApp y correo permanecen ocultos en la publicación pública. El pasajero los recibe solo cuando acepta el acuerdo; la patente además te identifica al avisar que el viaje se concretó.'
+            ? 'Tu patente, vehículo, WhatsApp y correo permanecen ocultos en la publicación pública. El pasajero recibe los datos de contacto solo cuando acepta el acuerdo; la patente además te identifica al avisar que el viaje se concretó.'
             : 'Tu WhatsApp y correo permanecen ocultos. Solo se habilitan para el conductor que acepte el acuerdo y te ofrezca lugar.'}
         </p>
       </fieldset>

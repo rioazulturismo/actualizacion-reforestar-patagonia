@@ -1,6 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { User } from '@supabase/supabase-js'
+import useSWR from 'swr'
+import { AuthModal } from '@/components/auth-modal'
 import { Plus } from 'lucide-react'
 import { AllyModal } from '@/components/ally-modal'
 import { AlliesSection } from '@/components/allies-section'
@@ -15,17 +18,117 @@ import { PublishModal } from '@/components/publish-modal'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { TripsBoard } from '@/components/trips-board'
-import { useImpacto, useViajes } from '@/lib/data'
+import { obtenerNombrePerfil, useImpacto, useViajes } from '@/lib/data'
+import { getSupabase } from '@/lib/supabase/client'
 import { usePwaInstall } from '@/lib/use-pwa-install'
 
 type ModalActivo = 'viaje' | 'pedido' | 'donar' | 'aliado' | 'instalar' | 'concretado' | null
+const PUBLICAR_PENDIENTE_KEY = 'reforestar-publicar-pendiente'
+
+const MOTIVOS_VISITA = ['Turismo', 'Trabajo', 'Personal', 'Otro']
+
+function perfilCompleto(user: User | null) {
+  if (!user) return false
+  const metadata = user.user_metadata ?? {}
+  const datosBase = ['first_name', 'last_name', 'dni', 'phone'].every(
+    (key) => typeof metadata[key] === 'string' && metadata[key].trim().length > 0,
+  )
+  if (!datosBase || !user.email) return false
+  if (metadata.community_profile === 'vecino') return Boolean(metadata.locality?.trim())
+  return metadata.community_profile === 'visitante' && MOTIVOS_VISITA.includes(metadata.visit_reason)
+}
 
 export function AppShell() {
   const [modal, setModal] = useState<ModalActivo>(null)
+  const [authOpen, setAuthOpen] = useState(false)
+  const [authUser, setAuthUser] = useState<User | null>(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [publishAfterAuth, setPublishAfterAuth] = useState<'viaje' | 'pedido' | null>(null)
   const [filtros, setFiltros] = useState<Filtros>({ origen: '', destino: '' })
   const impacto = useImpacto()
   const { data: viajes } = useViajes()
   const pwa = usePwaInstall()
+  const { data: profileName } = useSWR(
+    authUser ? `perfil-header-${authUser.id}` : null,
+    () => obtenerNombrePerfil(authUser!.id),
+  )
+
+  useEffect(() => {
+    const supabase = getSupabase()
+    if (!supabase) {
+      setAuthReady(true)
+      return
+    }
+
+    let activo = true
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!activo) return
+      setAuthUser(data.session?.user ?? null)
+      setAuthReady(true)
+    })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAuthUser(session?.user ?? null)
+      setAuthReady(true)
+    })
+    return () => {
+      activo = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!authReady || !authUser) return
+    const pendiente = window.sessionStorage.getItem(PUBLICAR_PENDIENTE_KEY)
+    if (!perfilCompleto(authUser)) {
+      if (pendiente === 'viaje' || pendiente === 'pedido') {
+        setPublishAfterAuth(pendiente)
+        setAuthOpen(true)
+      }
+      return
+    }
+    if (pendiente === 'viaje' || pendiente === 'pedido') {
+      window.sessionStorage.removeItem(PUBLICAR_PENDIENTE_KEY)
+      setPublishAfterAuth(null)
+      setAuthOpen(false)
+      setModal(pendiente)
+    }
+  }, [authReady, authUser])
+
+  const abrirPublicacion = (tipo: 'viaje' | 'pedido') => {
+    if (perfilCompleto(authUser)) {
+      setModal(tipo)
+      return
+    }
+    setPublishAfterAuth(tipo)
+    window.sessionStorage.setItem(PUBLICAR_PENDIENTE_KEY, tipo)
+    setAuthOpen(true)
+  }
+
+  const autenticar = (user: User) => {
+    setAuthUser(user)
+    if (!perfilCompleto(user)) {
+      setAuthOpen(true)
+      return
+    }
+    setAuthOpen(false)
+    const pendiente = publishAfterAuth ?? window.sessionStorage.getItem(PUBLICAR_PENDIENTE_KEY)
+    if (pendiente === 'viaje' || pendiente === 'pedido') {
+      window.sessionStorage.removeItem(PUBLICAR_PENDIENTE_KEY)
+      setPublishAfterAuth(null)
+      setModal(pendiente)
+    }
+  }
+
+  const solicitarAutenticacion = () => {
+    setPublishAfterAuth(null)
+    setAuthOpen(true)
+  }
+
+  const cerrarAuth = () => {
+    setAuthOpen(false)
+    setPublishAfterAuth(null)
+    window.sessionStorage.removeItem(PUBLICAR_PENDIENTE_KEY)
+  }
 
   const cerrar = () => setModal(null)
 
@@ -37,14 +140,26 @@ export function AppShell() {
     setModal('instalar')
   }
 
-  const buscar = (f: Filtros) => {
+  const buscar = (f: Filtros, submitted = false) => {
     setFiltros(f)
-    document.getElementById('viajes')?.scrollIntoView({ behavior: 'smooth' })
+    if (submitted) document.getElementById('viajes')?.scrollIntoView({ behavior: 'smooth' })
   }
 
   return (
     <div className="overflow-x-hidden">
-      <SiteHeader onDonate={() => setModal('donar')} />
+      <SiteHeader
+        onDonate={() => setModal('donar')}
+        userName={authUser ? profileName || String(authUser.user_metadata?.display_name ?? authUser.user_metadata?.full_name ?? authUser.email ?? 'Cuenta') : null}
+        onAuth={() => {
+          setPublishAfterAuth(null)
+          window.sessionStorage.removeItem(PUBLICAR_PENDIENTE_KEY)
+          setAuthOpen(true)
+        }}
+        onSignOut={() => {
+          const supabase = getSupabase()
+          void supabase?.auth.signOut()
+        }}
+      />
       <ImpactBar impacto={impacto} />
       <main>
         <HeroSearch onSearch={buscar} />
@@ -52,11 +167,13 @@ export function AppShell() {
         <TripsBoard
           filtros={filtros}
           showInstall={!pwa.installed}
-          onPublishViaje={() => setModal('viaje')}
-          onPublishPedido={() => setModal('pedido')}
+          canCoordinate={perfilCompleto(authUser)}
+          onPublishViaje={() => abrirPublicacion('viaje')}
+          onPublishPedido={() => abrirPublicacion('pedido')}
           onDonate={() => setModal('donar')}
           onInstall={instalar}
           onConcretado={() => setModal('concretado')}
+          onAuthRequired={solicitarAutenticacion}
         />
         <ImpactSection impacto={impacto} viajes={viajes ?? []} />
         <AlliesSection onJoin={() => setModal('aliado')} />
@@ -65,16 +182,24 @@ export function AppShell() {
 
       <button
         type="button"
-        onClick={() => setModal('viaje')}
+        onClick={() => abrirPublicacion('viaje')}
         className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-[#224B28] px-5 py-3.5 font-medium text-white shadow-lg transition-colors hover:bg-[#1a3a1f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2"
       >
         <Plus className="size-5" aria-hidden="true" />
         Publicar viaje
       </button>
 
+      <AuthModal
+        key={authUser?.id ?? 'anonymous'}
+        open={authOpen}
+        onClose={cerrarAuth}
+        onAuthenticated={autenticar}
+        profileUser={authUser}
+      />
       <PublishModal
         tipo={modal === 'viaje' || modal === 'pedido' ? modal : null}
         onClose={cerrar}
+        user={authUser}
       />
       <DonateModal
         open={modal === 'donar'}

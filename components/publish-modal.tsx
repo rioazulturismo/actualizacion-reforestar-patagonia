@@ -134,7 +134,9 @@ function PublishForm({
       setError(
         err instanceof Error && err.message === 'sin-conexion'
           ? 'No hay conexión con el servidor todavía. Intentá de nuevo en unos minutos.'
-          : 'No pudimos guardar la publicación. Revisá los datos e intentá nuevamente.',
+          : err instanceof Error && err.message === 'sin-sesion'
+            ? 'Tu sesión venció. Ingresá nuevamente para publicar.'
+            : 'No pudimos guardar la publicación. Revisá los datos e intentá nuevamente.',
       )
     } finally {
       setEnviando(false)

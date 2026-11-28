@@ -8,15 +8,32 @@ import { btnPrimary, inputClass } from '@/lib/styles'
 
 export type Filtros = { origen: string; destino: string }
 
-export function HeroSearch({ onSearch }: { onSearch: (f: Filtros) => void }) {
+export function HeroSearch({ onSearch }: { onSearch: (f: Filtros, submitted?: boolean) => void }) {
   const [origen, setOrigen] = useState('')
   const [destino, setDestino] = useState('')
   const origenId = useId()
   const destinoId = useId()
 
+  const cambiarOrigen = (value: string) => {
+    setOrigen(value)
+    onSearch({ origen: value, destino })
+  }
+
+  const cambiarDestino = (value: string) => {
+    setDestino(value)
+    onSearch({ origen, destino: value })
+  }
+
   const invertir = () => {
     setOrigen(destino)
     setDestino(origen)
+    onSearch({ origen: destino, destino: origen })
+  }
+
+  const limpiar = () => {
+    setOrigen('')
+    setDestino('')
+    onSearch({ origen: '', destino: '' })
   }
 
   return (
@@ -49,7 +66,7 @@ export function HeroSearch({ onSearch }: { onSearch: (f: Filtros) => void }) {
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            onSearch({ origen, destino })
+            onSearch({ origen, destino }, true)
           }}
           aria-label="Buscar viajes"
           className="grid gap-3 rounded-2xl border border-line bg-white p-4 shadow-xl shadow-forest/10 sm:p-5 md:grid-cols-[1fr_auto_1fr_auto] md:items-end"
@@ -61,7 +78,7 @@ export function HeroSearch({ onSearch }: { onSearch: (f: Filtros) => void }) {
             <select
               id={origenId}
               value={origen}
-              onChange={(e) => setOrigen(e.target.value)}
+              onChange={(e) => cambiarOrigen(e.target.value)}
               className={inputClass}
             >
               <option value="">Cualquier origen</option>
@@ -89,7 +106,7 @@ export function HeroSearch({ onSearch }: { onSearch: (f: Filtros) => void }) {
             <select
               id={destinoId}
               value={destino}
-              onChange={(e) => setDestino(e.target.value)}
+              onChange={(e) => cambiarDestino(e.target.value)}
               className={inputClass}
             >
               <option value="">Cualquier destino</option>
@@ -101,10 +118,21 @@ export function HeroSearch({ onSearch }: { onSearch: (f: Filtros) => void }) {
             </select>
           </div>
 
-          <button type="submit" className={`${btnPrimary} md:px-8`}>
-            <Search className="size-4" aria-hidden="true" />
-            Buscar
-          </button>
+          <div className="flex gap-2">
+            <button type="submit" className={`${btnPrimary} flex-1 md:px-8`}>
+              <Search className="size-4" aria-hidden="true" />
+              Buscar
+            </button>
+            {(origen || destino) && (
+              <button
+                type="button"
+                onClick={limpiar}
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-forest/30 bg-white px-3 text-sm font-semibold text-forest transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss"
+              >
+                Limpiar
+              </button>
+            )}
+          </div>
         </form>
       </div>
     </section>

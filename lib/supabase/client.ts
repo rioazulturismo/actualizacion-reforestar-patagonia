@@ -12,7 +12,7 @@ export function getSupabase(): SupabaseClient | null {
   cliente =
     url && key
       ? createClient(url, key, {
-          auth: { persistSession: false, autoRefreshToken: false },
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
         })
       : null
   return cliente

@@ -25,7 +25,17 @@ function InstagramIcon({ className }: { className?: string }) {
 const iconLink =
   'flex size-10 items-center justify-center rounded-lg text-forest transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss'
 
-export function SiteHeader({ onDonate }: { onDonate: () => void }) {
+export function SiteHeader({
+  onDonate,
+  userName,
+  onAuth,
+  onSignOut,
+}: {
+  onDonate: () => void
+  userName: string | null
+  onAuth: () => void
+  onSignOut: () => void
+}) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
@@ -36,7 +46,7 @@ export function SiteHeader({ onDonate }: { onDonate: () => void }) {
             width={56}
             height={56}
             priority
-            className="size-12 sm:size-14"
+            className="size-10 sm:size-14"
           />
         </a>
 
@@ -46,7 +56,7 @@ export function SiteHeader({ onDonate }: { onDonate: () => void }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Sitio web de Reforestar Patagonia"
-            className={iconLink}
+            className={`${iconLink} hidden min-[420px]:flex`}
           >
             <Globe className="size-5" aria-hidden="true" />
           </a>
@@ -55,10 +65,26 @@ export function SiteHeader({ onDonate }: { onDonate: () => void }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Instagram de Reforestar Patagonia"
-            className={iconLink}
+            className={`${iconLink} hidden min-[420px]:flex`}
           >
             <InstagramIcon className="size-5" />
           </a>
+          {userName ? (
+            <>
+              <span className="hidden max-w-36 truncate text-sm font-semibold text-forest sm:inline" title={userName}>
+                {userName}
+              </span>
+              <button type="button" onClick={onSignOut} aria-label={`Cerrar sesión de ${userName}`} className="inline-flex h-10 max-w-28 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-sm font-semibold text-forest hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss sm:px-3">
+                <span className="max-w-14 truncate sm:hidden" title={userName}>{userName}</span>
+                <span className="sm:hidden">Salir</span>
+                <span className="hidden sm:inline">Cerrar sesión</span>
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={onAuth} className="h-10 whitespace-nowrap rounded-lg border border-forest/30 bg-white px-3 text-sm font-semibold text-forest transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss sm:px-4">
+              Ingresar
+            </button>
+          )}
           <button type="button" onClick={onDonate} className={`${btnMoss} h-10 whitespace-nowrap px-3 sm:px-4`}>
             Donar un árbol
           </button>

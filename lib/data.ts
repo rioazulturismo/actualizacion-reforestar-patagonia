@@ -147,18 +147,49 @@ export function useImpacto() {
   return data ?? IMPACTO_BASE
 }
 
-export async function crearViaje(registro: NuevoViaje) {
+export async function sincronizarPerfil(user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> }, nombre?: string) {
+  const sb = getSupabase()
+  if (!sb) return
+  const nombrePerfil =
+    nombre?.trim() ||
+    String(user.user_metadata?.display_name ?? user.user_metadata?.full_name ?? user.user_metadata?.name ?? user.email ?? 'Usuario')
+  const perfil = { id: user.id, nombre: nombrePerfil, email: user.email ?? null }
+  const { error } = await sb.from('profiles').upsert(perfil, { onConflict: 'id' })
+  if (!error) return
+  if (error.code === 'PGRST204' || error.code === '42703' || error.message.toLowerCase().includes('email')) {
+    await sb.from('profiles').upsert(
+      { id: user.id, nombre: nombrePerfil },
+      { onConflict: 'id' },
+    )
+  }
+}
+
+export async function obtenerNombrePerfil(userId: string): Promise<string | null> {
+  const sb = getSupabase()
+  if (!sb) return null
+  const { data, error } = await sb.from('profiles').select('nombre').eq('id', userId).maybeSingle()
+  if (error || !data || typeof data.nombre !== 'string') return null
+  return data.nombre
+}
+
+async function obtenerUsuarioAutenticado() {
   const sb = getSupabase()
   if (!sb) throw new Error('sin-conexion')
-  const { error } = await sb.from('viajes').insert(registro)
+  const { data, error } = await sb.auth.getUser()
+  if (error || !data.user) throw new Error('sin-sesion')
+  return { sb, userId: data.user.id }
+}
+
+export async function crearViaje(registro: NuevoViaje) {
+  const { sb, userId } = await obtenerUsuarioAutenticado()
+  const { error } = await sb.from('viajes').insert({ ...registro, user_id: userId })
   if (error) throw error
   await mutate('viajes')
 }
 
 export async function crearPedido(registro: NuevoPedido) {
-  const sb = getSupabase()
-  if (!sb) throw new Error('sin-conexion')
-  const { error } = await sb.from('pedidos_viaje').insert(registro)
+  const { sb, userId } = await obtenerUsuarioAutenticado()
+  const { error } = await sb.from('pedidos_viaje').insert({ ...registro, user_id: userId })
   if (error) throw error
   await mutate('pedidos')
 }

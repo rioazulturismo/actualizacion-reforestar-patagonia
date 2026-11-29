@@ -1,5 +1,13 @@
-const CACHE = 'viajes-sostenibles-v1'
-const PRECACHE = ['/', '/logo-reforestar.png', '/manifest.json']
+const CACHE = 'viajes-sostenibles-v2'
+const PRECACHE = [
+  '/',
+  '/logo-reforestar.png',
+  '/favicon.png?v=2',
+  '/apple-touch-icon.png?v=2',
+  '/icon-192.png?v=2',
+  '/icon-512.png?v=2',
+  '/manifest.json?v=2',
+]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)))

@@ -97,10 +97,13 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  manifest: '/manifest.json',
+  manifest: '/manifest.json?v=2',
   icons: {
-    icon: '/logo-reforestar.png',
-    apple: '/logo-reforestar.png',
+    icon: [
+      { url: '/favicon.png?v=2', sizes: '32x32', type: 'image/png' },
+      { url: '/icon-192.png?v=2', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png?v=2', sizes: '180x180', type: 'image/png' }],
   },
   appleWebApp: {
     capable: true,
@@ -139,8 +142,6 @@ export default function RootLayout({
   return (
     <html lang="es-AR" className={`${montserrat.variable} ${lora.variable}`}>
       <head>
-        <link rel="manifest" href="/manifest.json" />
-        <link rel="apple-touch-icon" href="/logo-reforestar.png" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

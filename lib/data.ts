@@ -28,6 +28,8 @@ export type Viaje = {
   localidad: string | null
   vinculo: Vinculo | null
   nombre: string
+  user_id: string | null
+  estado: string | null
   concretado: boolean
   created_at: string
 }
@@ -43,6 +45,9 @@ export type Pedido = {
   localidad: string | null
   vinculo: Vinculo | null
   nombre: string
+  user_id: string | null
+  estado: string | null
+  concretado: boolean
   created_at: string
 }
 
@@ -94,35 +99,78 @@ export const IMPACTO_BASE: Impacto = {
   precio_arbol: DEFAULT_TREE_PRICE,
 }
 
+async function obtenerNombresPerfiles(userIds: Array<string | null>) {
+  const sb = getSupabase()
+  const ids = [...new Set(userIds.filter((id): id is string => Boolean(id)))]
+  if (!sb || ids.length === 0) return new Map<string, string>()
+  const { data } = await sb.from('profiles').select('id,nombre').in('id', ids)
+  return new Map(
+    (data ?? [])
+      .filter((perfil) => typeof perfil.id === 'string' && typeof perfil.nombre === 'string')
+      .map((perfil) => [perfil.id, perfil.nombre as string]),
+  )
+}
+
 async function fetchViajes(): Promise<Viaje[]> {
   const sb = getSupabase()
   if (!sb) return []
-  const { data, error } = await sb
+  let result: { data: unknown; error: unknown } = await sb
     .from('viajes')
-    .select('id,origen,destino,fecha,hora,asientos,aporte,baul,perfil,localidad,vinculo,concretado,created_at')
+    .select('id,origen,destino,fecha,hora,asientos,aporte,baul,perfil,localidad,vinculo,nombre,concretado,estado,user_id,created_at')
     .order('fecha', { ascending: true })
     .order('hora', { ascending: true })
     .limit(300)
-  if (error) throw error
-  return (data ?? []).map((viaje) => ({
+  if (result.error) {
+    result = await sb
+      .from('viajes')
+      .select('id,origen,destino,fecha,hora,asientos,aporte,baul,perfil,localidad,vinculo,nombre,concretado,user_id,created_at')
+      .order('fecha', { ascending: true })
+      .order('hora', { ascending: true })
+      .limit(300)
+  }
+  if (result.error) throw result.error
+  const rows = Array.isArray(result.data) ? result.data as Array<Record<string, unknown>> : []
+  const nombres = await obtenerNombresPerfiles(rows.map((viaje) => typeof viaje.user_id === 'string' ? viaje.user_id : null))
+  return rows.map((viaje) => ({
     ...viaje,
+    estado: typeof viaje.estado === 'string' ? viaje.estado : null,
+    user_id: typeof viaje.user_id === 'string' ? viaje.user_id : null,
     vehiculo: 'Vehículo reservado para coordinación',
-    nombre: 'Integrante de la comunidad',
+    nombre: (typeof viaje.user_id === 'string' && nombres.get(viaje.user_id)) || (typeof viaje.nombre === 'string' ? viaje.nombre : null) || 'Integrante de la comunidad',
   })) as Viaje[]
 }
 
 async function fetchPedidos(): Promise<Pedido[]> {
   const sb = getSupabase()
   if (!sb) return []
-  const { data, error } = await sb
+  let result: { data: unknown; error: unknown } = await sb
     .from('pedidos_viaje')
-    .select('id,origen,destino,fecha,franja,equipaje,perfil,localidad,vinculo,created_at')
+    .select('id,origen,destino,fecha,franja,equipaje,perfil,localidad,vinculo,nombre,concretado,estado,user_id,created_at')
     .order('fecha', { ascending: true })
     .limit(300)
-  if (error) throw error
-  return (data ?? []).map((pedido) => ({
+  if (result.error) {
+    result = await sb
+      .from('pedidos_viaje')
+      .select('id,origen,destino,fecha,franja,equipaje,perfil,localidad,vinculo,nombre,concretado,user_id,created_at')
+      .order('fecha', { ascending: true })
+      .limit(300)
+  }
+  if (result.error) {
+    result = await sb
+      .from('pedidos_viaje')
+      .select('id,origen,destino,fecha,franja,equipaje,perfil,localidad,vinculo,nombre,user_id,created_at')
+      .order('fecha', { ascending: true })
+      .limit(300)
+  }
+  if (result.error) throw result.error
+  const rows = Array.isArray(result.data) ? result.data as Array<Record<string, unknown>> : []
+  const nombres = await obtenerNombresPerfiles(rows.map((pedido) => typeof pedido.user_id === 'string' ? pedido.user_id : null))
+  return rows.map((pedido) => ({
     ...pedido,
-    nombre: 'Integrante de la comunidad',
+    concretado: Boolean(pedido.concretado),
+    estado: typeof pedido.estado === 'string' ? pedido.estado : null,
+    user_id: typeof pedido.user_id === 'string' ? pedido.user_id : null,
+    nombre: (typeof pedido.user_id === 'string' && nombres.get(pedido.user_id)) || (typeof pedido.nombre === 'string' ? pedido.nombre : null) || 'Integrante de la comunidad',
   })) as Pedido[]
 }
 
@@ -144,6 +192,141 @@ export function useViajes() {
 
 export function usePedidos() {
   return useSWR('pedidos', fetchPedidos, { revalidateOnFocus: true })
+}
+
+export type Opinion = {
+  comentario: string
+  calificacion: number
+  autor: string
+  rol: string
+  created_at: string | null
+}
+
+export type Reputacion = {
+  positivas: number
+  negativas: number
+  viajes_conductor: number
+  viajes_pasajero: number
+  opiniones: Opinion[]
+}
+
+const REPUTACION_VACIA: Reputacion = {
+  positivas: 0,
+  negativas: 0,
+  viajes_conductor: 0,
+  viajes_pasajero: 0,
+  opiniones: [],
+}
+
+function comoObjeto(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+function numeroDe(obj: Record<string, unknown>, claves: string[]) {
+  const value = claves.map((key) => obj[key]).find((item) => item !== undefined && item !== null)
+  const parsed = Number(value ?? 0)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+function normalizarReputacion(raw: unknown): Reputacion {
+  const rows = Array.isArray(raw) ? raw.map(comoObjeto) : []
+  const outer = rows[0] ?? comoObjeto(raw)
+  const summary = comoObjeto(outer.resumen ?? outer.stats ?? outer)
+  const rawOpinions = outer.opiniones ?? outer.comentarios ?? outer.resenas ?? (rows.length > 1 ? rows : undefined)
+  const opinions = Array.isArray(rawOpinions)
+    ? rawOpinions.map((value) => {
+        const opinion = comoObjeto(value)
+        return {
+          comentario: String(opinion.comentario ?? opinion.opinion ?? ''),
+          calificacion: ['negativa', 'negativo', 'dislike'].includes(String(opinion.calificacion ?? opinion.rating ?? '').toLocaleLowerCase('es-AR')) ? -1 : Number(opinion.calificacion ?? opinion.rating ?? 0),
+          autor: String(opinion.autor_nombre ?? opinion.nombre_autor ?? opinion.nombre ?? opinion.autor ?? 'Integrante'),
+          rol: String(opinion.rol ?? opinion.tipo ?? ''),
+          created_at: typeof opinion.created_at === 'string' ? opinion.created_at : typeof opinion.fecha === 'string' ? opinion.fecha : null,
+        }
+      }).filter((opinion) => opinion.comentario.length > 0)
+    : []
+  return {
+    positivas: numeroDe(summary, ['positivas', 'positivo', 'positivos', 'calificaciones_positivas', 'total_positivas']),
+    negativas: numeroDe(summary, ['negativas', 'negativo', 'negativos', 'calificaciones_negativas', 'total_negativas']),
+    viajes_conductor: numeroDe(summary, ['viajes_conductor', 'viajes_como_conductor', 'total_viajes_conductor']),
+    viajes_pasajero: numeroDe(summary, ['viajes_pasajero', 'viajes_como_pasajero', 'total_viajes_pasajero']),
+    opiniones: opinions,
+  }
+}
+
+async function fetchReputacion(userId: string): Promise<Reputacion> {
+  const sb = getSupabase()
+  if (!sb) return REPUTACION_VACIA
+  const { data, error } = await sb.rpc('obtener_calificaciones_usuario', { p_user_id: userId })
+  if (error || !data) return REPUTACION_VACIA
+  return normalizarReputacion(data)
+}
+
+export function useReputacion(userId: string | null) {
+  return useSWR(userId ? `reputacion:${userId}` : null, () => fetchReputacion(userId!), {
+    revalidateOnFocus: true,
+    refreshInterval: 30_000,
+    fallbackData: REPUTACION_VACIA,
+  })
+}
+
+export async function calificarViaje(viajeId: string, calificacion: 1 | -1, comentario: string) {
+  const { sb } = await obtenerUsuarioAutenticado()
+  const { error } = await sb.rpc('calificar_viaje', {
+    p_viaje_id: viajeId,
+    p_calificacion: calificacion,
+    p_comentario: comentario.trim(),
+  })
+  if (error) throw error
+  await Promise.all([
+    mutate('viajes'),
+    mutate((key) => typeof key === 'string' && key.startsWith('reputacion:')),
+  ])
+}
+
+export type ComercioAdherido = {
+  id: string
+  logo_url: string | null
+  nombre: string
+  localidad: string | null
+  beneficio: string | null
+  categoria: 'nire' | 'maiten' | 'brote' | string
+  orden: number
+}
+
+async function fetchComercios(): Promise<ComercioAdherido[]> {
+  const sb = getSupabase()
+  if (!sb) return []
+  const { data, error } = await sb
+    .from('comercios_adheridos')
+    .select('id,logo_url,nombre,localidad,beneficio,categoria,orden')
+    .eq('activo', true)
+    .order('orden', { ascending: true })
+  if (error) return []
+  return (data ?? []) as ComercioAdherido[]
+}
+
+export function useComercios() {
+  return useSWR('comercios-adheridos', fetchComercios, {
+    revalidateOnFocus: true,
+    fallbackData: [],
+  })
+}
+
+export function usarPublicacionActiva(fecha: string, hora?: string | null, franja?: string | null) {
+  const horasFranja: Record<string, string> = {
+    mañana: '09:00',
+    mediodía: '12:00',
+    tarde: '17:00',
+    noche: '21:00',
+    flexible: '23:59',
+  }
+  const franjaNormalizada = franja?.toLocaleLowerCase('es-AR').replace(/\.$/, '') ?? ''
+  const horaEstimativa = hora?.slice(0, 5) || horasFranja[franjaNormalizada] || '23:59'
+  const programado = new Date(`${fecha}T${horaEstimativa}:00-03:00`)
+  return Number.isFinite(programado.getTime()) && Date.now() <= programado.getTime() + 12 * 60 * 60 * 1000
 }
 
 export function useImpacto() {
@@ -208,6 +391,8 @@ export type PaseConcretado = {
   fecha: string
   km: number
   expira_at: string
+  valido_hasta: string
+  titular: string
 }
 
 export async function marcarViajeConcretado(
@@ -223,7 +408,21 @@ export async function marcarViajeConcretado(
   if (error) throw new Error(error.message)
   if (!data) throw new Error('sin-codigo')
   await Promise.all([mutate('viajes'), mutate('impacto')])
-  return data as PaseConcretado
+  const resultado = Array.isArray(data) ? data[0] : data
+  const pase = typeof resultado === 'string' ? { codigo: resultado } : comoObjeto(resultado)
+  const codigo = String(pase.codigo ?? pase.codigo_corto ?? pase.pase_codigo ?? '')
+  if (!codigo) throw new Error('sin-codigo')
+  const validoHasta = String(pase.valido_hasta ?? pase.expira_at ?? pase.vigente_hasta ?? new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString())
+  return {
+    codigo,
+    origen: String(pase.origen ?? ''),
+    destino: String(pase.destino ?? ''),
+    fecha: String(pase.fecha ?? pase.fecha_viaje ?? ''),
+    km: Number(pase.km ?? 0),
+    expira_at: validoHasta,
+    valido_hasta: validoHasta,
+    titular: '',
+  }
 }
 
 export type ContactoHabilitado = {

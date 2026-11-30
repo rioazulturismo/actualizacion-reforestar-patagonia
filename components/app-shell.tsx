@@ -77,6 +77,11 @@ export function AppShell() {
   }, [])
 
   useEffect(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('donar') === '1') setModal('donar')
+  }, [])
+
+  useEffect(() => {
     if (!authReady || !authUser) return
     const pendiente = window.sessionStorage.getItem(PUBLICAR_PENDIENTE_KEY)
     if (!perfilCompleto(authUser)) {
@@ -132,6 +137,23 @@ export function AppShell() {
 
   const cerrar = () => setModal(null)
 
+  const cerrarDonacion = () => {
+    setModal(null)
+    const url = new URL(window.location.href)
+    if (url.searchParams.has('donar')) {
+      url.searchParams.delete('donar')
+      window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+    }
+  }
+
+  const abrirConcretado = () => {
+    if (!perfilCompleto(authUser)) {
+      solicitarAutenticacion()
+      return
+    }
+    setModal('concretado')
+  }
+
   const instalar = async () => {
     if (pwa.canPrompt) {
       await pwa.promptInstall()
@@ -172,7 +194,7 @@ export function AppShell() {
           onPublishPedido={() => abrirPublicacion('pedido')}
           onDonate={() => setModal('donar')}
           onInstall={instalar}
-          onConcretado={() => setModal('concretado')}
+          onConcretado={abrirConcretado}
           onAuthRequired={solicitarAutenticacion}
         />
         <ImpactSection impacto={impacto} viajes={viajes ?? []} />
@@ -203,10 +225,16 @@ export function AppShell() {
       />
       <DonateModal
         open={modal === 'donar'}
-        onClose={cerrar}
+        onClose={cerrarDonacion}
         precioArbol={impacto.precio_arbol}
       />
-      <ConcretadoModal open={modal === 'concretado'} onClose={cerrar} />
+      <ConcretadoModal
+        open={modal === 'concretado'}
+        onClose={cerrar}
+        onDonate={() => setModal('donar')}
+        onViewAllies={() => window.setTimeout(() => document.getElementById('aliados')?.scrollIntoView({ behavior: 'smooth' }), 80)}
+        user={authUser}
+      />
       <AllyModal open={modal === 'aliado'} onClose={cerrar} />
       <InstallGuideModal open={modal === 'instalar'} onClose={cerrar} isIOS={pwa.isIOS} />
     </div>

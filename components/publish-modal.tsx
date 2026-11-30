@@ -106,7 +106,7 @@ function PublishForm({
       perfil,
       localidad: localidadPerfil,
       vinculo: null,
-      nombre: 'Integrante de la comunidad',
+      nombre: nombreCompleto || 'Integrante de la comunidad',
       whatsapp,
       email: String(f.get('email')).trim(),
     }

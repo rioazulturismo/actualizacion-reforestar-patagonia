@@ -1,11 +1,10 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Car, Download, Plus, Sprout } from 'lucide-react'
 import { TripCard } from '@/components/trip-card'
 import type { Filtros } from '@/components/hero-search'
-import { usePedidos, useViajes } from '@/lib/data'
-import { hoyAR, sumarDias } from '@/lib/format'
+import { usarPublicacionActiva, usePedidos, useViajes } from '@/lib/data'
 import { btnMoss, btnOutline, btnPrimary } from '@/lib/styles'
 
 type Tab = 'viajes' | 'pedidos'
@@ -37,17 +36,23 @@ export function TripsBoard({
   const viajes = useViajes()
   const pedidos = usePedidos()
 
-  const fechaMinima = useMemo(() => sumarDias(hoyAR(), -7), [])
-
   const coincide = (origen: string, destino: string) =>
     (!filtros.origen || origen === filtros.origen) &&
     (!filtros.destino || destino === filtros.destino)
 
   const viajesVisibles = (viajes.data ?? []).filter(
-    (v) => !v.concretado && v.fecha >= fechaMinima && coincide(v.origen, v.destino),
+    (v) =>
+      !v.concretado &&
+      v.estado !== 'concretado' &&
+      usarPublicacionActiva(v.fecha, v.hora) &&
+      coincide(v.origen, v.destino),
   )
   const pedidosVisibles = (pedidos.data ?? []).filter(
-    (p) => p.fecha >= fechaMinima && coincide(p.origen, p.destino),
+    (p) =>
+      !p.concretado &&
+      p.estado !== 'concretado' &&
+      usarPublicacionActiva(p.fecha, null, p.franja) &&
+      coincide(p.origen, p.destino),
   )
 
   const activo = tab === 'viajes' ? viajes : pedidos
@@ -210,8 +215,7 @@ export function TripsBoard({
             </span>
             <p className="mt-4 text-sm leading-relaxed text-forest">
               ¿Ya hiciste el viaje? Avisanos con tu patente para sumar un árbol nativo y
-              obtener tu Pase de Viaje Sostenible (QR válido por 72 hs) para los Comercios
-              Aliados.
+              obtener tu Pase de Viaje Sostenible, vigente por 72 hs, para los Comercios Aliados.
             </p>
           </div>
         </aside>

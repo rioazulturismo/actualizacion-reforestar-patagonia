@@ -13,9 +13,8 @@ import {
 } from 'lucide-react'
 import { AirportSticker } from '@/components/airport-sticker'
 import { Modal } from '@/components/modal'
-import { PaseViaje } from '@/components/pase-viaje'
 import { VerifiedBadge } from '@/components/verified-badge'
-import { obtenerContacto, obtenerVehiculoPrivado, type ContactoHabilitado, type Pedido, type Viaje } from '@/lib/data'
+import { obtenerContacto, obtenerVehiculoPrivado, useReputacion, type ContactoHabilitado, type Pedido, type Viaje } from '@/lib/data'
 import { formatARS, formatFecha, formatHora, formatPatente, linkWhatsApp } from '@/lib/format'
 import { btnMoss, btnOutline, btnPrimary } from '@/lib/styles'
 
@@ -29,6 +28,7 @@ export function TripCard(props: TripCardProps) {
   const [coordinar, setCoordinar] = useState(false)
 
   const esViaje = tipo === 'viaje'
+  const completo = tipo === 'viaje' && (props.item.asientos <= 0 || props.item.estado === 'completo')
 
   const abrirCoordinacion = () => {
     if (!canCoordinate) {
@@ -51,8 +51,8 @@ export function TripCard(props: TripCardProps) {
           <ArrowRight className="size-4 shrink-0 text-olive" aria-label="a" />
           <span>{item.destino}</span>
         </h3>
-        <span className="shrink-0 rounded-full bg-olive/15 px-2.5 py-1 text-xs font-semibold text-moss-dark">
-          {esViaje ? 'Ofrece' : 'Busca'}
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${completo ? 'bg-ink/10 text-ink' : 'bg-olive/15 text-moss-dark'}`}>
+          {completo ? 'Viaje completo' : esViaje ? 'Ofrece' : 'Busca'}
         </span>
       </div>
 
@@ -85,8 +85,8 @@ export function TripCard(props: TripCardProps) {
               <Users className="size-4 shrink-0 text-olive" aria-hidden="true" />
               <dt className="sr-only">Asientos disponibles</dt>
               <dd>
-                {props.item.asientos}{' '}
-                {props.item.asientos === 1 ? 'asiento disponible' : 'asientos disponibles'}
+                {completo ? 0 : props.item.asientos}{' '}
+                {completo || props.item.asientos !== 1 ? 'asientos disponibles' : 'asiento disponible'}
               </dd>
             </div>
             <div className="flex items-center gap-2">
@@ -125,25 +125,31 @@ export function TripCard(props: TripCardProps) {
         )}
       </dl>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <div className="flex items-center gap-2.5">
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <span
             aria-hidden="true"
-            className="flex size-9 items-center justify-center rounded-full bg-forest text-sm font-bold text-white"
+            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-bold text-white"
           >
             {item.nombre.trim().charAt(0).toUpperCase()}
           </span>
-          <div className="leading-tight">
-            <p className="text-sm font-semibold">{item.nombre}</p>
-            <p className="text-xs text-muted-foreground">
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="truncate text-sm font-semibold">{item.nombre}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
               {esViaje ? 'Conductor/a' : 'Pasajero/a'}
             </p>
+            <ReputationSummary userId={item.user_id} />
           </div>
         </div>
 
-        <button type="button" onClick={abrirCoordinacion} className={`${btnMoss} h-10`}>
+        <button
+          type="button"
+          onClick={abrirCoordinacion}
+          disabled={completo}
+          className={`${btnMoss} h-10 ${completo ? 'cursor-not-allowed opacity-55' : ''}`}
+        >
           <MessageCircle className="size-4" aria-hidden="true" />
-          {esViaje ? 'Coordinar viaje' : 'Ofrecer lugar'}
+          {completo ? 'Sin asientos' : esViaje ? 'Coordinar viaje' : 'Ofrecer lugar'}
         </button>
       </div>
 
@@ -152,6 +158,7 @@ export function TripCard(props: TripCardProps) {
         onClose={() => setCoordinar(false)}
         title={esViaje ? 'Coordinar viaje / Solicitar lugar' : 'Ofrecer lugar'}
         description={`${item.origen} → ${item.destino} · ${detalle}`}
+        maxWidth="max-w-md"
       >
         {coordinar && (
           <AcuerdoContacto
@@ -163,6 +170,40 @@ export function TripCard(props: TripCardProps) {
         )}
       </Modal>
     </article>
+  )
+}
+
+function ReputationSummary({ userId }: { userId: string | null }) {
+  const { data } = useReputacion(userId)
+  if (!userId) return null
+
+  const reputation = data ?? { positivas: 0, negativas: 0, viajes_conductor: 0, viajes_pasajero: 0, opiniones: [] }
+  return (
+    <div className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1" aria-label="Reputación de la persona">
+        <span aria-label="Opiniones positivas">👍 {reputation.positivas}</span>
+        <span aria-label="Opiniones negativas">👎 {reputation.negativas}</span>
+        <span aria-label="Viajes como conductor">🚗 {reputation.viajes_conductor}</span>
+        <span aria-label="Viajes como pasajero">🎒 {reputation.viajes_pasajero}</span>
+        <details className="text-forest">
+          <summary className="w-fit cursor-pointer font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss">
+            Ver opiniones ({reputation.opiniones.length})
+          </summary>
+          {reputation.opiniones.length > 0 ? (
+            <ul className="mt-2 flex flex-col gap-2">
+              {reputation.opiniones.map((opinion, index) => (
+                <li key={`${opinion.created_at ?? 'opinion'}-${index}`} className="rounded-lg bg-stone px-3 py-2">
+                  <p className="font-medium">{opinion.calificacion < 0 ? '👎' : '👍'} {opinion.comentario}</p>
+                  <p className="mt-0.5 text-muted-foreground">{opinion.autor}{opinion.rol ? ` · ${opinion.rol}` : ''}{opinion.created_at ? ` · ${new Date(opinion.created_at).toLocaleDateString('es-AR')}` : ''}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-muted-foreground">Todavía no hay opiniones.</p>
+          )}
+        </details>
+      </div>
+    </div>
   )
 }
 
@@ -225,7 +266,6 @@ function AcuerdoContacto({
             . Verificá que coincida al encontrarse.
           </p>
         )}
-        <PaseViaje codigo={contacto.codigo} expiraAt={contacto.expira_at} />
         <a
           href={linkWhatsApp(contacto.whatsapp, mensaje)}
           target="_blank"

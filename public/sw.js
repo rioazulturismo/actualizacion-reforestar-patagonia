@@ -1,12 +1,12 @@
-const CACHE = 'viajes-sostenibles-v2'
+const CACHE = 'viajes-sostenibles-v3'
 const PRECACHE = [
   '/',
   '/logo-reforestar.png',
-  '/favicon.png?v=2',
-  '/apple-touch-icon.png?v=2',
-  '/icon-192.png?v=2',
-  '/icon-512.png?v=2',
-  '/manifest.json?v=2',
+  '/favicon.png?v=3',
+  '/apple-touch-icon.png?v=3',
+  '/icon-192.png?v=3',
+  '/icon-512.png?v=3',
+  '/manifest.json?v=3',
 ]
 
 self.addEventListener('install', (event) => {

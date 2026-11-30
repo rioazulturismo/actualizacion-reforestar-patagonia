@@ -1,8 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import { Handshake, ImagePlus, Leaf, ShieldCheck, Sprout, TreeDeciduous, Trees } from 'lucide-react'
 import { ValidateCodeModal } from '@/components/validate-code-modal'
+import { useComercios, type ComercioAdherido } from '@/lib/data'
 import { btnOutline, btnPrimary } from '@/lib/styles'
 
 function Placeholder({
@@ -61,8 +63,58 @@ function Categoria({
   )
 }
 
+function ComercioCard({ comercio, destacado = false }: { comercio: ComercioAdherido; destacado?: boolean }) {
+  return (
+    <article className="flex min-w-0 flex-col rounded-2xl border border-line bg-white p-4 shadow-sm">
+      <div className={`relative flex items-center justify-center overflow-hidden rounded-lg bg-stone ${destacado ? 'h-28' : 'h-20'}`}>
+        {comercio.logo_url ? (
+          <Image src={comercio.logo_url} alt={`Logo de ${comercio.nombre}`} width={240} height={120} unoptimized className="size-full object-contain p-3" />
+        ) : (
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <ImagePlus className="size-5" aria-hidden="true" />
+            <span className="text-xs font-medium">Logo del aliado</span>
+          </div>
+        )}
+      </div>
+      <h4 className="mt-3 text-sm font-bold text-forest">{comercio.nombre}</h4>
+      {comercio.localidad && <p className="mt-1 text-xs text-muted-foreground">{comercio.localidad}</p>}
+      {comercio.beneficio && <p className="mt-2 text-sm leading-relaxed text-forest">{comercio.beneficio}</p>}
+    </article>
+  )
+}
+
+function ComerciosDinamicos({ comercios }: { comercios: ComercioAdherido[] }) {
+  const grupos = [
+    { clave: 'nire', nombre: 'Ñire', rol: 'Aliado Destacado', icono: TreeDeciduous },
+    { clave: 'maiten', nombre: 'Maitén', rol: 'Aliado Colaborador', icono: Leaf },
+    { clave: 'brote', nombre: 'Brote', rol: 'Aliado Inicial', icono: Sprout },
+  ] as const
+
+  return (
+    <div className="mt-12 flex flex-col gap-12">
+      {grupos.map(({ clave, nombre, rol, icono }) => {
+        const aliados = comercios.filter((comercio) => comercio.categoria?.toLocaleLowerCase('es-AR') === clave)
+        return (
+          <Categoria key={clave} icono={icono} nombre={nombre} rol={rol}>
+            {aliados.length > 0 ? (
+              <div className={`grid gap-4 ${clave === 'nire' ? 'md:grid-cols-2' : clave === 'maiten' ? 'sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}`}>
+                {aliados.map((comercio) => <ComercioCard key={comercio.id} comercio={comercio} destacado={clave === 'nire'} />)}
+              </div>
+            ) : (
+              <p className="rounded-xl border border-dashed border-moss/60 bg-white px-4 py-5 text-center text-sm text-muted-foreground">
+                Se busca aliado para esta categoría.
+              </p>
+            )}
+          </Categoria>
+        )
+      })}
+    </div>
+  )
+}
+
 export function AlliesSection({ onJoin }: { onJoin: () => void }) {
   const [validando, setValidando] = useState(false)
+  const { data: comercios } = useComercios()
   return (
     <section
       id="aliados"
@@ -85,6 +137,9 @@ export function AlliesSection({ onJoin }: { onJoin: () => void }) {
         </p>
       </div>
 
+      {comercios && comercios.length > 0 ? (
+        <ComerciosDinamicos comercios={comercios} />
+      ) : (
       <div className="mt-12 flex flex-col gap-12">
         <Categoria icono={Trees} nombre="Ciprés" rol="Aliado Principal">
           <div className="grid gap-4 md:grid-cols-2">
@@ -140,6 +195,7 @@ export function AlliesSection({ onJoin }: { onJoin: () => void }) {
           </ul>
         </Categoria>
       </div>
+      )}
 
       <div className="mt-12 flex flex-col items-center justify-center gap-3 sm:flex-row">
         <button type="button" onClick={onJoin} className={`${btnPrimary} h-12 px-6 text-base`}>

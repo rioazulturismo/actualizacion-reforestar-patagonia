@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import type { User } from '@supabase/supabase-js'
 import { Modal } from '@/components/modal'
 import { getSupabase } from '@/lib/supabase/client'
@@ -188,6 +189,10 @@ export function AuthModal({ open, onClose, onAuthenticated, profileUser }: AuthM
       description="Sumate a la red de viajes compartidos sostenibles. Tus datos personales no se muestran públicamente."
     >
       <form onSubmit={enviar} className="grid gap-4">
+        <div className="flex items-center gap-3 rounded-xl bg-stone px-3 py-2">
+          <Image src="/logo-reforestar.png" alt="Reforestar Patagonia" width={48} height={48} priority className="size-12 shrink-0" />
+          <p className="text-sm font-semibold text-forest">Viajes compartidos, bosque cuidado.</p>
+        </div>
         {muestraDatosPerfil && (
           <>
             <div className="grid gap-4 sm:grid-cols-2">

@@ -99,77 +99,91 @@ export const IMPACTO_BASE: Impacto = {
   precio_arbol: DEFAULT_TREE_PRICE,
 }
 
+type PerfilRow = Record<string, unknown>
+
+function nombrePerfilDeRegistro(registro: PerfilRow, perfiles: Map<string, string>) {
+  for (const id of [registro.user_id, registro.conductor_id, registro.pasajero_id]) {
+    if (typeof id === 'string') {
+      const nombre = perfiles.get(id)
+      if (nombre) return nombre
+    }
+  }
+  return null
+}
+
+async function fetchNombresPerfiles(supabase: NonNullable<ReturnType<typeof getSupabase>>) {
+  try {
+    const { data, error } = await supabase.from('profiles').select('*')
+    if (error || !Array.isArray(data)) return new Map<string, string>()
+
+    const perfiles = new Map<string, string>()
+    for (const rawProfile of data) {
+      const profile = rawProfile as PerfilRow
+      const nombre = [profile.nombre, profile.full_name, profile.nombre_completo]
+        .find((value): value is string => typeof value === 'string' && value.trim().length > 0)
+        ?.trim()
+      if (!nombre) continue
+      for (const id of [profile.id, profile.user_id, profile.conductor_id, profile.pasajero_id]) {
+        if (typeof id === 'string' && id) perfiles.set(id, nombre)
+      }
+    }
+    return perfiles
+  } catch {
+    return new Map<string, string>()
+  }
+}
+
+function nombreParaRegistro(registro: PerfilRow, perfiles: Map<string, string>) {
+  const nombrePerfil = nombrePerfilDeRegistro(registro, perfiles)
+  return nombrePerfil || (typeof registro.nombre === 'string' && registro.nombre.trim()) || 'Integrante de la comunidad'
+}
+
 async function fetchViajes(): Promise<Viaje[]> {
-  const sb = getSupabase()
-  if (!sb) return []
-  let result: { data: unknown; error: unknown } = await sb
+  const supabase = getSupabase()
+  if (!supabase) return []
+  const { data, error } = await supabase
     .from('viajes')
-    .select('id,origen,destino,fecha,hora,asientos,aporte,baul,perfil,localidad,vinculo,nombre,concretado,estado,user_id,created_at,profiles(nombre)')
+    .select('*')
     .order('fecha', { ascending: true })
     .order('hora', { ascending: true })
     .limit(300)
-  if (result.error) {
-    result = await sb
-      .from('viajes')
-      .select('id,origen,destino,fecha,hora,asientos,aporte,baul,perfil,localidad,vinculo,nombre,concretado,user_id,created_at,profiles(nombre)')
-      .order('fecha', { ascending: true })
-      .order('hora', { ascending: true })
-      .limit(300)
-  }
-  if (result.error) throw result.error
-  const rows = Array.isArray(result.data) ? result.data as Array<Record<string, unknown>> : []
-  return rows.map((viaje) => {
-    const perfil = Array.isArray(viaje.profiles) ? viaje.profiles[0] : viaje.profiles
-    const nombrePerfil = perfil && typeof perfil === 'object' && 'nombre' in perfil && typeof perfil.nombre === 'string'
-      ? perfil.nombre
-      : null
-    return {
-      ...viaje,
-      estado: typeof viaje.estado === 'string' ? viaje.estado : null,
-      user_id: typeof viaje.user_id === 'string' ? viaje.user_id : null,
-      vehiculo: null,
-      nombre: nombrePerfil || (typeof viaje.nombre === 'string' ? viaje.nombre : null) || 'Integrante de la comunidad',
-    }
-  }) as Viaje[]
+  if (error) throw error
+
+  const rows = Array.isArray(data) ? data as PerfilRow[] : []
+  const perfiles = rows.length ? await fetchNombresPerfiles(supabase) : new Map<string, string>()
+  return rows.map((viaje) => ({
+    ...viaje,
+    estado: typeof viaje.estado === 'string' ? viaje.estado : null,
+    concretado: viaje.concretado === true,
+    user_id: (typeof viaje.user_id === 'string' ? viaje.user_id : null) ??
+      (typeof viaje.conductor_id === 'string' ? viaje.conductor_id : null) ??
+      (typeof viaje.pasajero_id === 'string' ? viaje.pasajero_id : null),
+    vehiculo: null,
+    nombre: nombreParaRegistro(viaje, perfiles),
+  })) as Viaje[]
 }
 
 async function fetchPedidos(): Promise<Pedido[]> {
-  const sb = getSupabase()
-  if (!sb) return []
-  let result: { data: unknown; error: unknown } = await sb
+  const supabase = getSupabase()
+  if (!supabase) return []
+  const { data, error } = await supabase
     .from('pedidos_viaje')
-    .select('id,origen,destino,fecha,franja,equipaje,perfil,localidad,vinculo,nombre,concretado,estado,user_id,created_at,profiles(nombre)')
+    .select('*')
     .order('fecha', { ascending: true })
     .limit(300)
-  if (result.error) {
-    result = await sb
-      .from('pedidos_viaje')
-      .select('id,origen,destino,fecha,franja,equipaje,perfil,localidad,vinculo,nombre,concretado,user_id,created_at,profiles(nombre)')
-      .order('fecha', { ascending: true })
-      .limit(300)
-  }
-  if (result.error) {
-    result = await sb
-      .from('pedidos_viaje')
-      .select('id,origen,destino,fecha,franja,equipaje,perfil,localidad,vinculo,nombre,user_id,created_at,profiles(nombre)')
-      .order('fecha', { ascending: true })
-      .limit(300)
-  }
-  if (result.error) throw result.error
-  const rows = Array.isArray(result.data) ? result.data as Array<Record<string, unknown>> : []
-  return rows.map((pedido) => {
-    const perfil = Array.isArray(pedido.profiles) ? pedido.profiles[0] : pedido.profiles
-    const nombrePerfil = perfil && typeof perfil === 'object' && 'nombre' in perfil && typeof perfil.nombre === 'string'
-      ? perfil.nombre
-      : null
-    return {
-      ...pedido,
-      concretado: Boolean(pedido.concretado),
-      estado: typeof pedido.estado === 'string' ? pedido.estado : null,
-      user_id: typeof pedido.user_id === 'string' ? pedido.user_id : null,
-      nombre: nombrePerfil || (typeof pedido.nombre === 'string' ? pedido.nombre : null) || 'Integrante de la comunidad',
-    }
-  }) as Pedido[]
+  if (error) throw error
+
+  const rows = Array.isArray(data) ? data as PerfilRow[] : []
+  const perfiles = rows.length ? await fetchNombresPerfiles(supabase) : new Map<string, string>()
+  return rows.map((pedido) => ({
+    ...pedido,
+    concretado: pedido.concretado === true,
+    estado: typeof pedido.estado === 'string' ? pedido.estado : null,
+    user_id: (typeof pedido.user_id === 'string' ? pedido.user_id : null) ??
+      (typeof pedido.pasajero_id === 'string' ? pedido.pasajero_id : null) ??
+      (typeof pedido.conductor_id === 'string' ? pedido.conductor_id : null),
+    nombre: nombreParaRegistro(pedido, perfiles),
+  })) as Pedido[]
 }
 
 async function fetchImpacto(): Promise<Impacto> {
@@ -337,9 +351,28 @@ export function usarPublicacionActiva(fecha: string, hora?: string | null, franj
     flexible: '23:59',
   }
   const franjaNormalizada = franja?.toLocaleLowerCase('es-AR').replace(/\.$/, '') ?? ''
-  const horaEstimativa = hora?.slice(0, 5) || horasFranja[franjaNormalizada] || '23:59'
-  const programado = new Date(`${fecha}T${horaEstimativa}:00-03:00`)
-  return Number.isFinite(programado.getTime()) && Date.now() <= programado.getTime() + 12 * 60 * 60 * 1000
+  const horaIngresada = hora?.slice(0, 5) || horasFranja[franjaNormalizada] || '23:59'
+  const horaEstimativa = /^([01]\d|2[0-3]):[0-5]\d$/.test(horaIngresada) ? horaIngresada : '23:59'
+  let programado: number
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+    const [year, month, day] = fecha.split('-').map(Number)
+    const calendarDate = new Date(Date.UTC(year, month - 1, day))
+    if (
+      calendarDate.getUTCFullYear() !== year ||
+      calendarDate.getUTCMonth() !== month - 1 ||
+      calendarDate.getUTCDate() !== day
+    ) return true
+    programado = Date.parse(`${fecha}T${horaEstimativa}:00-03:00`)
+  } else if (fecha.includes('T')) {
+    const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(fecha)
+    programado = Date.parse(hasTimezone ? fecha : `${fecha}-03:00`)
+  } else {
+    return true
+  }
+
+  if (!Number.isFinite(programado)) return true
+  return Date.now() - programado <= 24 * 60 * 60 * 1000
 }
 
 export function useImpacto() {

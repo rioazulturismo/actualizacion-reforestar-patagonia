@@ -44,14 +44,14 @@ export function TripsBoard({
 
   const viajesVisibles = (viajes.data ?? []).filter(
     (v) =>
-      !v.concretado &&
+      v.concretado !== true &&
       v.estado !== 'concretado' &&
       usarPublicacionActiva(v.fecha, v.hora) &&
       coincide(v.origen, v.destino),
   )
   const pedidosVisibles = (pedidos.data ?? []).filter(
     (p) =>
-      !p.concretado &&
+      p.concretado !== true &&
       p.estado !== 'concretado' &&
       usarPublicacionActiva(p.fecha, null, p.franja) &&
       coincide(p.origen, p.destino),

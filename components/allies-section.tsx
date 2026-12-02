@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import { Handshake, ImagePlus, Leaf, ShieldCheck, Sprout, TreeDeciduous, Trees } from 'lucide-react'
+import { Handshake, ImagePlus, Leaf, ShieldCheck, Sprout, TreeDeciduous } from 'lucide-react'
 import { ValidateCodeModal } from '@/components/validate-code-modal'
 import { useComercios, type ComercioAdherido } from '@/lib/data'
 import { btnOutline, btnPrimary } from '@/lib/styles'
@@ -141,18 +141,6 @@ export function AlliesSection({ onJoin }: { onJoin: () => void }) {
         <ComerciosDinamicos comercios={comercios} />
       ) : (
       <div className="mt-12 flex flex-col gap-12">
-        <Categoria icono={Trees} nombre="Ciprés" rol="Aliado Principal">
-          <div className="grid gap-4 md:grid-cols-2">
-            {[0, 1].map((i) => (
-              <Placeholder
-                key={i}
-                logo="h-28"
-                lineas={['Nombre · Beneficio exclusivo', 'Localidad']}
-              />
-            ))}
-          </div>
-        </Categoria>
-
         <Categoria icono={TreeDeciduous} nombre="Ñire" rol="Aliado Destacado">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((i) => (

@@ -18,9 +18,10 @@ import { PublishModal } from '@/components/publish-modal'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { TripsBoard } from '@/components/trips-board'
-import { obtenerNombrePerfil, useImpacto, useViajes } from '@/lib/data'
+import { obtenerNombrePerfil, useImpacto } from '@/lib/data'
 import { getSupabase } from '@/lib/supabase/client'
 import { usePwaInstall } from '@/lib/use-pwa-install'
+import { DEFAULT_TREE_PRICE } from '@/lib/config'
 
 type ModalActivo = 'viaje' | 'pedido' | 'donar' | 'aliado' | 'instalar' | 'concretado' | null
 const PUBLICAR_PENDIENTE_KEY = 'reforestar-publicar-pendiente'
@@ -46,12 +47,20 @@ export function AppShell() {
   const [publishAfterAuth, setPublishAfterAuth] = useState<'viaje' | 'pedido' | null>(null)
   const [filtros, setFiltros] = useState<Filtros>({ origen: '', destino: '' })
   const impacto = useImpacto()
-  const { data: viajes } = useViajes()
   const pwa = usePwaInstall()
   const { data: profileName } = useSWR(
     authUser ? `perfil-header-${authUser.id}` : null,
     () => obtenerNombrePerfil(authUser!.id),
   )
+  const metadata = authUser?.user_metadata ?? {}
+  const nombreMetadata = [metadata.first_name, metadata.last_name]
+    .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
+    .map((value) => value.trim())
+    .join(' ')
+    || [metadata.display_name, metadata.full_name, metadata.name]
+      .find((value): value is string => typeof value === 'string' && value.trim().length > 0)
+      ?.trim()
+  const requesterName = profileName?.trim() || nombreMetadata || 'Integrante de la comunidad'
 
   useEffect(() => {
     const supabase = getSupabase()
@@ -190,6 +199,7 @@ export function AppShell() {
           filtros={filtros}
           showInstall={!pwa.installed}
           canCoordinate={perfilCompleto(authUser)}
+          requesterName={requesterName}
           onPublishViaje={() => abrirPublicacion('viaje')}
           onPublishPedido={() => abrirPublicacion('pedido')}
           onDonate={() => setModal('donar')}
@@ -197,7 +207,7 @@ export function AppShell() {
           onConcretado={abrirConcretado}
           onAuthRequired={solicitarAutenticacion}
         />
-        <ImpactSection impacto={impacto} viajes={viajes ?? []} />
+        <ImpactSection />
         <AlliesSection onJoin={() => setModal('aliado')} />
       </main>
       <SiteFooter />
@@ -226,7 +236,7 @@ export function AppShell() {
       <DonateModal
         open={modal === 'donar'}
         onClose={cerrarDonacion}
-        precioArbol={impacto.precio_arbol}
+        precioArbol={DEFAULT_TREE_PRICE}
       />
       <ConcretadoModal
         open={modal === 'concretado'}

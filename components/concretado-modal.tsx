@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import { CalendarDays, Check, Copy, Leaf, MapPinned, Share2, Ticket, ThumbsDown, ThumbsUp, TreeDeciduous } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { Modal } from '@/components/modal'
-import { marcarViajeConcretado, calificarViaje, useViajes, type PaseConcretado, type Viaje } from '@/lib/data'
+import { marcarViajeConcretado, calificarViaje, usarPublicacionActiva, useViajes, type PaseConcretado, type Viaje } from '@/lib/data'
 import { formatFecha, formatHora, formatVigencia, patenteValida } from '@/lib/format'
 import { btnMoss, btnOutline, btnPrimary, inputClass } from '@/lib/styles'
 
@@ -50,7 +50,12 @@ function ConcretadoForm({
 }) {
   const uid = useId()
   const { data, isLoading } = useViajes()
-  const activos = (data ?? []).filter((viaje) => viaje.user_id === user?.id && !viaje.concretado && viaje.estado !== 'concretado')
+  const activos = (data ?? []).filter((viaje) =>
+    viaje.user_id === user?.id &&
+    !viaje.concretado &&
+    viaje.estado !== 'concretado' &&
+    usarPublicacionActiva(viaje.fecha, viaje.hora),
+  )
   const [viajeId, setViajeId] = useState('')
   const [patente, setPatente] = useState('')
   const [enviando, setEnviando] = useState(false)

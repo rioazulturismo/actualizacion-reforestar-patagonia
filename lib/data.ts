@@ -190,6 +190,21 @@ export function useViajes() {
   return useSWR('viajes', fetchViajes, { revalidateOnFocus: true, refreshInterval: 60_000 })
 }
 
+export async function actualizarAsientosViaje(id: string, asientosRestantes: number) {
+  await mutate<Viaje[]>(
+    'viajes',
+    (actuales) => actuales?.map((viaje) => {
+      if (viaje.id !== id) return viaje
+      return {
+        ...viaje,
+        asientos: Math.max(0, asientosRestantes),
+        estado: asientosRestantes <= 0 ? 'completo' : viaje.estado,
+      }
+    }),
+    { revalidate: false },
+  )
+}
+
 export function usePedidos() {
   return useSWR('pedidos', fetchPedidos, { revalidateOnFocus: true, refreshInterval: 60_000 })
 }
@@ -402,12 +417,22 @@ export async function marcarViajeConcretado(
   const sb = getSupabase()
   if (!sb) throw new Error('sin-conexion')
   const { data, error } = await sb.rpc('marcar_viaje_concretado', {
-    p_id: id,
+    p_viaje_id: id,
     p_patente: patente,
   })
   if (error) throw new Error(error.message)
   if (!data) throw new Error('sin-codigo')
-  await Promise.all([mutate('viajes'), mutate('impacto')])
+  await Promise.all([
+    mutate('viajes'),
+    mutate<Impacto>(
+      'impacto',
+      (actual) => {
+        const base = actual ?? IMPACTO_BASE
+        return { ...base, viajes_concretados: base.viajes_concretados + 1 }
+      },
+      { revalidate: true },
+    ),
+  ])
   const resultado = Array.isArray(data) ? data[0] : data
   const pase = typeof resultado === 'string' ? { codigo: resultado } : comoObjeto(resultado)
   const codigo = String(pase.codigo ?? pase.codigo_corto ?? pase.pase_codigo ?? '')
@@ -431,6 +456,7 @@ export type ContactoHabilitado = {
   vehiculo?: string | null
   codigo: string
   expira_at: string
+  asientos_restantes?: number
 }
 
 export async function obtenerVehiculoPrivado(id: string): Promise<string | null> {

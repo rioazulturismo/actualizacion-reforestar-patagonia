@@ -18,6 +18,39 @@ type ConcretadoModalProps = {
   user: User | null
 }
 
+function resolverFechaVigencia(valor: unknown): string {
+  const texto = typeof valor === 'string' ? valor.trim() : ''
+  if (texto && !Number.isNaN(new Date(texto).getTime())) {
+    return texto
+  }
+  return new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString()
+}
+
+function resolverNombreTitular(user: User | null, viajeNombre: string, credential: Record<string, unknown>): string {
+  const meta = (user?.user_metadata ?? {}) as Record<string, unknown>
+  const nombreCompletoMeta = [meta.first_name, meta.last_name]
+    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .map((v) => v.trim())
+    .join(' ')
+
+  const candidatos = [
+    credential.titular,
+    credential.nombre,
+    nombreCompletoMeta,
+    meta.nombre,
+    meta.full_name,
+    meta.nombre_completo,
+    viajeNombre,
+  ]
+  for (const item of candidatos) {
+    const limpio = typeof item === 'string' ? item.trim() : ''
+    if (limpio && limpio !== 'Integrante de la comunidad') {
+      return limpio
+    }
+  }
+  return 'Integrante de la comunidad'
+}
+
 export function ConcretadoModal({ open, onClose, onDonate, onViewAllies, user }: ConcretadoModalProps) {
   return (
     <Modal
@@ -110,10 +143,11 @@ function ConcretadoForm({
         return
       }
 
-      const validoHasta = String(
-        credential.valido_hasta ?? credential.expira_at ?? response.valido_hasta ?? response.expira_at ??
-          new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
+      const validoHasta = resolverFechaVigencia(
+        credential.valido_hasta ?? credential.expira_at ?? response.valido_hasta ?? response.expira_at,
       )
+      const titular = resolverNombreTitular(user, seleccionado.nombre, credential)
+
       setViaje(seleccionado)
       setPase({
         codigo,
@@ -123,7 +157,7 @@ function ConcretadoForm({
         km: Number(credential.km ?? 0),
         expira_at: validoHasta,
         valido_hasta: validoHasta,
-        titular: seleccionado.nombre,
+        titular,
       })
       void mutate('viajes')
       void mutate<Impacto>(
@@ -227,7 +261,8 @@ function PaseCredencial({ pase, viaje }: { pase: PaseConcretado; viaje: Viaje })
   const codigo = pase.codigo.startsWith('RP-') ? pase.codigo : `RP-${pase.codigo.replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase()}`
   const tramo = `${pase.origen || viaje.origen} → ${pase.destino || viaje.destino}`
   const fecha = pase.fecha || viaje.fecha
-  const mensaje = `Pase de Viaje Sostenible · Reforestar Patagonia\nTitular: ${pase.titular}\nTramo: ${tramo}\nFecha: ${formatFecha(fecha)}\nCódigo: ${codigo}\nVigencia de 72 hs: hasta el ${formatVigencia(pase.valido_hasta)} hs.`
+  const vigenciaTexto = formatVigencia(pase.valido_hasta)
+  const mensaje = `Pase de Viaje Sostenible · Reforestar Patagonia\nTitular: ${pase.titular}\nTramo: ${tramo}\nFecha: ${formatFecha(fecha)}\nCódigo: ${codigo}\nVigencia de 72 hs: hasta el ${vigenciaTexto} hs.`
 
   const compartir = async () => {
     if (typeof navigator.share === 'function') {
@@ -276,7 +311,7 @@ function PaseCredencial({ pase, viaje }: { pase: PaseConcretado; viaje: Viaje })
         </div>
         <div className="sm:col-span-2">
           <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Vigencia exacta por 72 hs</dt>
-          <dd className="mt-0.5 text-sm font-semibold text-forest">{formatVigencia(pase.valido_hasta)} hs</dd>
+          <dd className="mt-0.5 text-sm font-semibold text-forest">{vigenciaTexto} hs</dd>
         </div>
       </dl>
       <div className="flex flex-col gap-2 border-t border-line bg-stone p-3 sm:flex-row">

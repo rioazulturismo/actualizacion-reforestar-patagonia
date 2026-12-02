@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Briefcase,
   CalendarDays,
-  Car,
   Clock,
   Coins,
   MessageCircle,
@@ -111,11 +110,6 @@ export function TripCard(props: TripCardProps) {
               <dt className="sr-only">Lugar en el baúl para equipaje</dt>
               <dd>{props.item.baul}</dd>
             </div>
-            <div className="flex items-center gap-2 sm:col-span-2">
-              <Car className="size-4 shrink-0 text-olive" aria-hidden="true" />
-              <dt className="sr-only">Vehículo</dt>
-              <dd>{props.item.vehiculo}</dd>
-            </div>
           </>
         ) : (
           <>
@@ -142,7 +136,7 @@ export function TripCard(props: TripCardProps) {
             {item.nombre.trim().charAt(0).toUpperCase()}
           </span>
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate text-sm font-semibold">{item.nombre}</p>
+            <p className="break-words whitespace-normal text-sm font-semibold">{item.nombre}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {esViaje ? 'Conductor/a' : 'Pasajero/a'}
             </p>
@@ -186,7 +180,7 @@ function ReputationSummary({ userId }: { userId: string | null }) {
   const reputation = data ?? { positivas: 0, negativas: 0, viajes_conductor: 0, viajes_pasajero: 0, opiniones: [] }
   return (
     <div className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1" aria-label="Reputación de la persona">
+      <div className="flex flex-nowrap items-center gap-x-2 whitespace-nowrap" aria-label="Reputación de la persona">
         <span aria-label="Opiniones positivas">👍 {reputation.positivas}</span>
         <span aria-label="Opiniones negativas">👎 {reputation.negativas}</span>
         <span aria-label="Viajes como conductor">🚗 {reputation.viajes_conductor}</span>

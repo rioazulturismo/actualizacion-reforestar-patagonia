@@ -5,28 +5,28 @@ import { btnMoss, btnOutline } from '@/lib/styles'
 
 const categorias = [
   {
-    icono: Sprout,
-    nombre: 'Brote',
-    rol: 'Aliado Inicial',
-    texto: 'Adhesión simple: tu comercio aparece como aliado de la movilidad sostenible.',
-  },
-  {
-    icono: Leaf,
-    nombre: 'Maitén',
-    rol: 'Aliado Colaborador',
-    texto: 'Tu logo y rubro en tarjeta compacta, con visibilidad entre quienes comparten viaje.',
+    icono: Trees,
+    nombre: 'Lenga · 250 árboles',
+    rol: 'Aliado Fundador',
+    texto: 'Tu comercio acompaña la regeneración del bosque nativo y ofrece beneficios a quienes comparten viaje.',
   },
   {
     icono: TreeDeciduous,
-    nombre: 'Ñire',
-    rol: 'Aliado Destacado',
-    texto: 'Tarjeta mediana con logo, nombre y un beneficio concreto para viajeros en destino.',
+    nombre: 'Arrayán · 100 árboles',
+    rol: 'Aliado Principal',
+    texto: 'Tu comercio acompaña la movilidad sostenible y ofrece beneficios a los viajeros.',
   },
   {
-    icono: Trees,
-    nombre: 'Ciprés',
-    rol: 'Aliado Principal',
-    texto: 'Tarjeta destacada con logo horizontal, beneficio exclusivo y localidad.',
+    icono: Leaf,
+    nombre: 'Araucaria · 50 árboles',
+    rol: 'Aliado Colaborador',
+    texto: 'Tu comercio participa de la red y ofrece beneficios a quienes comparten viaje.',
+  },
+  {
+    icono: Sprout,
+    nombre: 'Brote · 15 árboles',
+    rol: 'Comercio Adherido',
+    texto: 'Tu comercio se suma a la red de movilidad sostenible y cuidado del bosque.',
   },
 ]
 

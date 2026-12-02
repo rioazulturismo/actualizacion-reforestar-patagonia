@@ -7,7 +7,6 @@ import { AuthModal } from '@/components/auth-modal'
 import { Plus } from 'lucide-react'
 import { AllyModal } from '@/components/ally-modal'
 import { AlliesSection } from '@/components/allies-section'
-import { CircularBanner } from '@/components/circular-banner'
 import { ConcretadoModal } from '@/components/concretado-modal'
 import { DonateModal } from '@/components/donate-modal'
 import { HeroSearch, type Filtros } from '@/components/hero-search'
@@ -194,7 +193,6 @@ export function AppShell() {
       <ImpactBar impacto={impacto} />
       <main>
         <HeroSearch onSearch={buscar} />
-        <CircularBanner />
         <TripsBoard
           filtros={filtros}
           showInstall={!pwa.installed}

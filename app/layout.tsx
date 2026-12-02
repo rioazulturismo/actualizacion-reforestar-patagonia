@@ -97,14 +97,14 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  manifest: '/manifest.json?v=4',
+  manifest: '/manifest.json?v=6',
   icons: {
     icon: [
-      { url: '/favicon.png?v=4', sizes: '32x32', type: 'image/png' },
-      { url: '/icon-192x192.png?v=4', sizes: '192x192', type: 'image/png' },
-      { url: '/icon-512x512.png?v=4', sizes: '512x512', type: 'image/png' },
+      { url: '/favicon.png?v=6', sizes: '32x32', type: 'image/png' },
+      { url: '/icon-192x192.png?v=6', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512x512.png?v=6', sizes: '512x512', type: 'image/png' },
     ],
-    apple: [{ url: '/apple-touch-icon.png?v=4', sizes: '180x180', type: 'image/png' }],
+    apple: [{ url: '/apple-touch-icon.png?v=6', sizes: '180x180', type: 'image/png' }],
   },
   appleWebApp: {
     capable: true,
@@ -118,13 +118,13 @@ export const metadata: Metadata = {
     siteName: 'Reforestar Patagonia',
     locale: 'es_AR',
     type: 'website',
-    images: [{ url: '/hero-patagonia.png', alt: 'Corredor andino patagónico' }],
+    images: [{ url: 'https://viajescompartidos.reforestarpatagonia.org/logo.png?v=6', alt: 'Reforestar Patagonia' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Viajes Compartidos Sostenibles · Reforestar Patagonia',
     description: metadataDescription,
-    images: ['/hero-patagonia.png'],
+    images: ['https://viajescompartidos.reforestarpatagonia.org/logo.png?v=6'],
   },
 }
 

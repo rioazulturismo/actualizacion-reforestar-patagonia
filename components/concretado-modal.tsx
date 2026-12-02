@@ -1,10 +1,12 @@
 'use client'
 
 import { useId, useState } from 'react'
+import { mutate } from 'swr'
 import { CalendarDays, Check, Copy, Leaf, MapPinned, Share2, Ticket, ThumbsDown, ThumbsUp, TreeDeciduous } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { Modal } from '@/components/modal'
-import { marcarViajeConcretado, calificarViaje, usarPublicacionActiva, useViajes, type PaseConcretado, type Viaje } from '@/lib/data'
+import { calificarViaje, IMPACTO_BASE, usarPublicacionActiva, useViajes, type Impacto, type PaseConcretado, type Viaje } from '@/lib/data'
+import { getSupabase } from '@/lib/supabase/client'
 import { formatFecha, formatHora, formatVigencia, patenteValida } from '@/lib/format'
 import { btnMoss, btnOutline, btnPrimary, inputClass } from '@/lib/styles'
 
@@ -28,13 +30,6 @@ export function ConcretadoModal({ open, onClose, onDonate, onViewAllies, user }:
       {open && <ConcretadoForm onClose={onClose} onDonate={onDonate} onViewAllies={onViewAllies} user={user} />}
     </Modal>
   )
-}
-
-const MENSAJES: Record<string, string> = {
-  'patente-incorrecta': 'La patente no coincide con la que cargaste al publicar este viaje.',
-  'viaje-futuro': 'Todavía no es la fecha del viaje. Podés avisar el día del recorrido.',
-  'viaje-no-disponible': 'Este viaje ya no está disponible. Actualizá la página e intentá de nuevo.',
-  'sin-conexion': 'No hay conexión con el servidor todavía. Intentá de nuevo en unos minutos.',
 }
 
 function ConcretadoForm({
@@ -81,13 +76,66 @@ function ConcretadoForm({
     setEnviando(true)
     setError(null)
     try {
-      const seleccionado = activos.find((item) => item.id === viajeId) ?? null
-      const resultado = await marcarViajeConcretado(viajeId, patente)
+      const seleccionado = activos.find((item) => item.id === viajeId)
+      if (!seleccionado) {
+        setError('El viaje elegido ya no está disponible. Actualizá la página e intentá de nuevo.')
+        return
+      }
+
+      const supabase = getSupabase()
+      if (!supabase) {
+        setError('No hay conexión con el servidor todavía. Intentá de nuevo en unos minutos.')
+        return
+      }
+
+      const { data, error: rpcError } = await supabase.rpc('marcar_viaje_concretado', {
+        p_viaje_id: String(viajeId),
+        p_patente: patente.trim(),
+      })
+      if (rpcError) {
+        setError(rpcError.message)
+        return
+      }
+
+      const response = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null
+      if (!response || response.ok !== true) {
+        setError(typeof response?.message === 'string' ? response.message : 'No pudimos registrar el viaje.')
+        return
+      }
+
+      const credential = (response.credencial ?? response.pase ?? response) as Record<string, unknown>
+      const codigo = String(credential.codigo ?? credential.codigo_corto ?? credential.pase_codigo ?? response.codigo ?? '')
+      if (!codigo) {
+        setError('El viaje se registró, pero no pudimos obtener la credencial. Contactanos para recuperarla.')
+        return
+      }
+
+      const validoHasta = String(
+        credential.valido_hasta ?? credential.expira_at ?? response.valido_hasta ?? response.expira_at ??
+          new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString(),
+      )
       setViaje(seleccionado)
-      setPase({ ...resultado, titular: seleccionado?.nombre ?? 'Integrante de la comunidad' })
+      setPase({
+        codigo,
+        origen: String(credential.origen ?? seleccionado.origen),
+        destino: String(credential.destino ?? seleccionado.destino),
+        fecha: String(credential.fecha ?? seleccionado.fecha),
+        km: Number(credential.km ?? 0),
+        expira_at: validoHasta,
+        valido_hasta: validoHasta,
+        titular: seleccionado.nombre,
+      })
+      void mutate('viajes')
+      void mutate<Impacto>(
+        'impacto',
+        (actual) => {
+          const base = actual ?? IMPACTO_BASE
+          return { ...base, viajes_concretados: base.viajes_concretados + 1 }
+        },
+        { revalidate: true },
+      )
     } catch (cause) {
-      const clave = cause instanceof Error ? cause.message : ''
-      setError(MENSAJES[clave] ?? 'No pudimos registrar el viaje. Intentá nuevamente en unos minutos.')
+      setError(cause instanceof Error ? cause.message : 'No pudimos registrar el viaje.')
     } finally {
       setEnviando(false)
     }

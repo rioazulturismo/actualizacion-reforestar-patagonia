@@ -212,7 +212,7 @@ export function TripsBoard({
                 <button
                   type="button"
                   onClick={onInstall}
-                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#234321] bg-[#234321] px-3 text-sm font-medium text-white transition-colors hover:bg-[#1b3519] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss"
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#234321] bg-[#234321] px-3 text-xs font-medium whitespace-nowrap text-white transition-colors hover:bg-[#1b3519] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss"
                 >
                   <Download className="size-4 text-white" aria-hidden="true" />
                   Bajar como aplicación para tu pantalla

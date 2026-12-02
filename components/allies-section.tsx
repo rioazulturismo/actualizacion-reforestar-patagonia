@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import { Handshake, ImagePlus, Leaf, ShieldCheck, Sprout, TreeDeciduous } from 'lucide-react'
+import { Handshake, ImagePlus, Leaf, ShieldCheck, Sprout, TreeDeciduous, Trees } from 'lucide-react'
 import { ValidateCodeModal } from '@/components/validate-code-modal'
 import { useComercios, type ComercioAdherido } from '@/lib/data'
 import { btnOutline, btnPrimary } from '@/lib/styles'
@@ -11,10 +11,14 @@ function Placeholder({
   className,
   lineas,
   logo,
+  titulo,
+  rol,
 }: {
   className?: string
   lineas: string[]
   logo: string
+  titulo: string
+  rol: string
 }) {
   return (
     <div
@@ -26,7 +30,8 @@ function Placeholder({
         <ImagePlus className="size-5" aria-hidden="true" />
         <span className="text-xs font-medium">Logo del aliado</span>
       </div>
-      <p className="mt-4 text-sm font-bold text-forest">Espacio disponible · Se busca aliado</p>
+      <p className="mt-4 text-sm font-bold text-forest">{titulo}</p>
+      <p className="mt-1 text-xs font-semibold text-moss-dark">{rol} · Ejemplo</p>
       {lineas.map((l) => (
         <p key={l} className="mt-1 text-xs text-muted-foreground">
           {l}
@@ -63,10 +68,10 @@ function Categoria({
   )
 }
 
-function ComercioCard({ comercio, destacado = false }: { comercio: ComercioAdherido; destacado?: boolean }) {
+function ComercioCard({ comercio }: { comercio: ComercioAdherido }) {
   return (
     <article className="flex min-w-0 flex-col rounded-2xl border border-line bg-white p-4 shadow-sm">
-      <div className={`relative flex items-center justify-center overflow-hidden rounded-lg bg-stone ${destacado ? 'h-28' : 'h-20'}`}>
+      <div className="relative flex h-24 items-center justify-center overflow-hidden rounded-lg bg-stone">
         {comercio.logo_url ? (
           <Image src={comercio.logo_url} alt={`Logo de ${comercio.nombre}`} width={240} height={120} unoptimized className="size-full object-contain p-3" />
         ) : (
@@ -85,26 +90,31 @@ function ComercioCard({ comercio, destacado = false }: { comercio: ComercioAdher
 
 function ComerciosDinamicos({ comercios }: { comercios: ComercioAdherido[] }) {
   const grupos = [
-    { clave: 'nire', nombre: 'Ñire', rol: 'Aliado Destacado', icono: TreeDeciduous },
-    { clave: 'maiten', nombre: 'Maitén', rol: 'Aliado Colaborador', icono: Leaf },
-    { clave: 'brote', nombre: 'Brote', rol: 'Aliado Inicial', icono: Sprout },
+    { clave: 'lenga', categorias: ['lenga', 'nire'], nombre: 'Lenga · 250 árboles', rol: 'Aliado Fundador', icono: Trees },
+    { clave: 'arrayan', categorias: ['arrayan', 'maiten', 'cipres'], nombre: 'Arrayán · 100 árboles', rol: 'Aliado Principal', icono: TreeDeciduous },
+    { clave: 'araucaria', categorias: ['araucaria'], nombre: 'Araucaria · 50 árboles', rol: 'Aliado Colaborador', icono: Leaf },
+    { clave: 'brote', categorias: ['brote'], nombre: 'Brote · 15 árboles', rol: 'Comercio Adherido', icono: Sprout },
   ] as const
 
   return (
     <div className="mt-12 flex flex-col gap-12">
-      {grupos.map(({ clave, nombre, rol, icono }) => {
-        const aliados = comercios.filter((comercio) => comercio.categoria?.toLocaleLowerCase('es-AR') === clave)
+      {grupos.map(({ clave, categorias, nombre, rol, icono }) => {
+        const categoriaSet = new Set<string>(categorias)
+        const comercio = comercios.find((item) => categoriaSet.has(item.categoria?.toLocaleLowerCase('es-AR') ?? ''))
         return (
           <Categoria key={clave} icono={icono} nombre={nombre} rol={rol}>
-            {aliados.length > 0 ? (
-              <div className={`grid gap-4 ${clave === 'nire' ? 'md:grid-cols-2' : clave === 'maiten' ? 'sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'}`}>
-                {aliados.map((comercio) => <ComercioCard key={comercio.id} comercio={comercio} destacado={clave === 'nire'} />)}
-              </div>
-            ) : (
-              <p className="rounded-xl border border-dashed border-moss/60 bg-white px-4 py-5 text-center text-sm text-muted-foreground">
-                Se busca aliado para esta categoría.
-              </p>
-            )}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {comercio ? (
+                <ComercioCard comercio={comercio} />
+              ) : (
+                <Placeholder
+                  logo="h-24"
+                  titulo={nombre}
+                  rol={rol}
+                  lineas={['Tu logo y beneficio para quienes comparten viaje.']}
+                />
+              )}
+            </div>
           </Categoria>
         )
       })}
@@ -132,58 +142,11 @@ export function AlliesSection({ onJoin }: { onJoin: () => void }) {
           Comercios Aliados · Beneficios para Viajeros
         </h2>
         <p className="mt-4 text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Empresas y emprendimientos locales que acompañan la movilidad sostenible y
-          ofrecen beneficios a quienes comparten viaje.
+          Buscamos empresas y emprendimientos que quieran seguir regenerando nuestros bosques plantando árboles nativos, acompañen la movilidad sostenible y ofrezcan beneficios a quienes comparten viaje
         </p>
       </div>
 
-      {comercios && comercios.length > 0 ? (
-        <ComerciosDinamicos comercios={comercios} />
-      ) : (
-      <div className="mt-12 flex flex-col gap-12">
-        <Categoria icono={TreeDeciduous} nombre="Ñire" rol="Aliado Destacado">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <Placeholder
-                key={i}
-                logo="h-20"
-                lineas={['Nombre · Beneficio en destino']}
-              />
-            ))}
-          </div>
-        </Categoria>
-
-        <Categoria icono={Leaf} nombre="Maitén" rol="Aliado Colaborador">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="flex flex-col items-center rounded-xl border border-dashed border-moss/60 bg-white p-4 text-center"
-              >
-                <div className="flex h-12 w-full items-center justify-center rounded-lg bg-stone text-muted-foreground">
-                  <ImagePlus className="size-4" aria-hidden="true" />
-                </div>
-                <p className="mt-3 text-xs font-bold text-forest">Se busca aliado</p>
-                <p className="text-xs text-muted-foreground">Rubro</p>
-              </div>
-            ))}
-          </div>
-        </Categoria>
-
-        <Categoria icono={Sprout} nombre="Brote" rol="Aliado Inicial">
-          <ul className="flex flex-wrap gap-2.5">
-            {[0, 1, 2, 3].map((i) => (
-              <li
-                key={i}
-                className="rounded-full border border-dashed border-moss/60 bg-white px-4 py-2 text-xs font-semibold text-forest"
-              >
-                Comercio adherido · Disponible
-              </li>
-            ))}
-          </ul>
-        </Categoria>
-      </div>
-      )}
+      <ComerciosDinamicos comercios={comercios ?? []} />
 
       <div className="mt-12 flex flex-col items-center justify-center gap-3 sm:flex-row">
         <button type="button" onClick={onJoin} className={`${btnPrimary} h-12 px-6 text-base`}>

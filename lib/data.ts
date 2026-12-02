@@ -187,11 +187,11 @@ async function fetchImpacto(): Promise<Impacto> {
 }
 
 export function useViajes() {
-  return useSWR('viajes', fetchViajes, { revalidateOnFocus: true })
+  return useSWR('viajes', fetchViajes, { revalidateOnFocus: true, refreshInterval: 60_000 })
 }
 
 export function usePedidos() {
-  return useSWR('pedidos', fetchPedidos, { revalidateOnFocus: true })
+  return useSWR('pedidos', fetchPedidos, { revalidateOnFocus: true, refreshInterval: 60_000 })
 }
 
 export type Opinion = {

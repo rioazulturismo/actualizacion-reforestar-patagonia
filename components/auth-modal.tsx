@@ -190,7 +190,7 @@ export function AuthModal({ open, onClose, onAuthenticated, profileUser }: AuthM
     >
       <form onSubmit={enviar} className="grid gap-4">
         <div className="flex items-center gap-3 rounded-xl bg-stone px-3 py-2">
-          <Image src="/logo-reforestar.png" alt="Reforestar Patagonia" width={48} height={48} priority className="size-12 shrink-0" />
+          <Image src="/logo.png" alt="Reforestar Patagonia" width={48} height={48} priority className="size-12 shrink-0" />
           <p className="text-sm font-semibold text-forest">Viajes compartidos, bosque cuidado.</p>
         </div>
         {muestraDatosPerfil && (

@@ -97,13 +97,14 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  manifest: '/manifest.json?v=3',
+  manifest: '/manifest.json?v=4',
   icons: {
     icon: [
-      { url: '/favicon.png?v=3', sizes: '32x32', type: 'image/png' },
-      { url: '/icon-192.png?v=3', sizes: '192x192', type: 'image/png' },
+      { url: '/favicon.png?v=4', sizes: '32x32', type: 'image/png' },
+      { url: '/icon-192x192.png?v=4', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512x512.png?v=4', sizes: '512x512', type: 'image/png' },
     ],
-    apple: [{ url: '/apple-touch-icon.png?v=3', sizes: '180x180', type: 'image/png' }],
+    apple: [{ url: '/apple-touch-icon.png?v=4', sizes: '180x180', type: 'image/png' }],
   },
   appleWebApp: {
     capable: true,

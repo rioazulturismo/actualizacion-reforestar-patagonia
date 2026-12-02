@@ -175,8 +175,6 @@ export function TripCard(props: TripCardProps) {
 
 function ReputationSummary({ userId }: { userId: string | null }) {
   const { data } = useReputacion(userId)
-  if (!userId) return null
-
   const reputation = data ?? { positivas: 0, negativas: 0, viajes_conductor: 0, viajes_pasajero: 0, opiniones: [] }
   return (
     <div className="mt-2 text-[11px] leading-relaxed text-muted-foreground">

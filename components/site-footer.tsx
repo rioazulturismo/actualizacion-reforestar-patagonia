@@ -13,7 +13,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 pb-24 pt-10 text-center sm:px-6 md:flex-row md:justify-between md:pb-10 md:text-left">
         <div className="flex flex-col items-center gap-3 md:flex-row md:gap-4">
           <Image
-            src="/logo-reforestar.png"
+            src="/logo.png"
             alt="Logo de Reforestar Patagonia"
             width={72}
             height={72}

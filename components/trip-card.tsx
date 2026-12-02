@@ -127,8 +127,8 @@ export function TripCard(props: TripCardProps) {
         )}
       </dl>
 
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-4">
-        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+      <div className="mt-5 flex flex-col items-start gap-3 border-t border-line pt-4">
+        <div className="flex w-full min-w-0 items-start gap-2.5">
           <span
             aria-hidden="true"
             className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-bold text-white"
@@ -136,11 +136,11 @@ export function TripCard(props: TripCardProps) {
             {item.nombre.trim().charAt(0).toUpperCase()}
           </span>
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="break-words whitespace-normal text-sm font-semibold">{item.nombre}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {esViaje ? 'Conductor/a' : 'Pasajero/a'}
-            </p>
-            <ReputationSummary userId={item.user_id} />
+            <p className="whitespace-nowrap text-sm font-semibold">{item.nombre}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+              <span>{esViaje ? 'Conductor/a' : 'Pasajero/a'}</span>
+              <ReputationSummary userId={item.user_id} />
+            </div>
           </div>
         </div>
 
@@ -148,7 +148,7 @@ export function TripCard(props: TripCardProps) {
           type="button"
           onClick={abrirCoordinacion}
           disabled={completo}
-          className={`${btnMoss} h-10 ${completo ? 'cursor-not-allowed opacity-55' : ''}`}
+          className={`${btnMoss} h-10 w-full sm:w-auto ${completo ? 'cursor-not-allowed opacity-55' : ''}`}
         >
           <MessageCircle className="size-4" aria-hidden="true" />
           {completo ? 'Sin asientos' : esViaje ? 'Coordinar viaje' : 'Ofrecer lugar'}
@@ -179,8 +179,8 @@ function ReputationSummary({ userId }: { userId: string | null }) {
   const { data } = useReputacion(userId)
   const reputation = data ?? { positivas: 0, negativas: 0, viajes_conductor: 0, viajes_pasajero: 0, opiniones: [] }
   return (
-    <div className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-      <div className="flex flex-nowrap items-center gap-x-2 whitespace-nowrap" aria-label="Reputación de la persona">
+    <div className="text-[11px] leading-relaxed text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap" aria-label="Reputación de la persona">
         <span aria-label="Opiniones positivas">👍 {reputation.positivas}</span>
         <span aria-label="Opiniones negativas">👎 {reputation.negativas}</span>
         <span aria-label="Viajes como conductor">🚗 {reputation.viajes_conductor}</span>
@@ -190,7 +190,7 @@ function ReputationSummary({ userId }: { userId: string | null }) {
             Ver opiniones ({reputation.opiniones.length})
           </summary>
           {reputation.opiniones.length > 0 ? (
-            <ul className="mt-2 flex flex-col gap-2">
+            <ul className="mt-2 flex flex-col gap-2 whitespace-normal">
               {reputation.opiniones.map((opinion, index) => (
                 <li key={`${opinion.created_at ?? 'opinion'}-${index}`} className="rounded-lg bg-stone px-3 py-2">
                   <p className="font-medium">{opinion.calificacion < 0 ? '👎' : '👍'} {opinion.comentario}</p>
@@ -199,7 +199,7 @@ function ReputationSummary({ userId }: { userId: string | null }) {
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-muted-foreground">Todavía no hay opiniones.</p>
+            <p className="mt-2 whitespace-normal text-muted-foreground">Todavía no hay opiniones.</p>
           )}
         </details>
       </div>

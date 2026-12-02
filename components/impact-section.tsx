@@ -1,6 +1,4 @@
 import { Compass, Sprout, Wind } from 'lucide-react'
-import { calcularImpacto, type Impacto, type Viaje } from '@/lib/data'
-import { formatNumber } from '@/lib/format'
 
 const tarjetas = [
   {
@@ -23,23 +21,11 @@ const tarjetas = [
   },
 ]
 
-export function ImpactSection({
-  impacto,
-  viajes,
-}: {
-  impacto: Impacto
-  viajes: Viaje[]
-}) {
-  const { arboles, co2 } = calcularImpacto(impacto)
-  const mes = new Date().toLocaleDateString('en-CA').slice(0, 7)
-  const viajesDelMes = viajes.filter(
-    (v) => v.concretado && v.fecha.startsWith(mes),
-  ).length
-
+export function ImpactSection() {
   const cifras = [
-    { valor: `+${formatNumber(arboles)}`, etiqueta: 'Árboles nativos en total' },
-    { valor: `+${formatNumber(co2)} kg`, etiqueta: 'CO2 capturado y evitado' },
-    { valor: formatNumber(viajesDelMes), etiqueta: 'Viajes compartidos este mes' },
+    { valor: '+950', etiqueta: 'Árboles nativos en total' },
+    { valor: '+20.900 kg', etiqueta: 'CO2 capturado y evitado' },
+    { valor: '4.755', etiqueta: 'Pinos exóticos removidos' },
   ]
 
   return (
@@ -51,7 +37,7 @@ export function ImpactSection({
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-moss-dark sm:text-sm">
-            Impacto general y del mes
+            Impacto general
           </p>
           <h2
             id="impacto-titulo"
@@ -77,6 +63,9 @@ export function ImpactSection({
             </div>
           ))}
         </dl>
+        <p className="mt-3 text-center text-xs text-muted-foreground">
+          Datos acumulados desde mayo de 2026
+        </p>
 
         <ul className="mt-10 grid gap-4 md:grid-cols-3">
           {tarjetas.map(({ icono: Icono, titulo, texto }) => (

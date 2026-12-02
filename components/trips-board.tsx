@@ -13,6 +13,7 @@ type TripsBoardProps = {
   filtros: Filtros
   showInstall: boolean
   canCoordinate: boolean
+  requesterName: string
   onPublishViaje: () => void
   onPublishPedido: () => void
   onDonate: () => void
@@ -25,6 +26,7 @@ export function TripsBoard({
   filtros,
   showInstall,
   canCoordinate,
+  requesterName,
   onPublishViaje,
   onPublishPedido,
   onDonate,
@@ -156,11 +158,25 @@ export function TripsBoard({
               </div>
             ) : tab === 'viajes' ? (
               viajesVisibles.map((v) => (
-                <TripCard key={v.id} tipo="viaje" item={v} canCoordinate={canCoordinate} onAuthRequired={onAuthRequired} />
+                <TripCard
+                  key={v.id}
+                  tipo="viaje"
+                  item={v}
+                  canCoordinate={canCoordinate}
+                  requesterName={requesterName}
+                  onAuthRequired={onAuthRequired}
+                />
               ))
             ) : (
               pedidosVisibles.map((p) => (
-                <TripCard key={p.id} tipo="pedido" item={p} canCoordinate={canCoordinate} onAuthRequired={onAuthRequired} />
+                <TripCard
+                  key={p.id}
+                  tipo="pedido"
+                  item={p}
+                  canCoordinate={canCoordinate}
+                  requesterName={requesterName}
+                  onAuthRequired={onAuthRequired}
+                />
               ))
             )}
           </div>

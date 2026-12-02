@@ -14,17 +14,25 @@ import {
 import { AirportSticker } from '@/components/airport-sticker'
 import { Modal } from '@/components/modal'
 import { VerifiedBadge } from '@/components/verified-badge'
-import { obtenerContacto, obtenerVehiculoPrivado, useReputacion, type ContactoHabilitado, type Pedido, type Viaje } from '@/lib/data'
+import {
+  actualizarAsientosViaje,
+  obtenerContacto,
+  obtenerVehiculoPrivado,
+  useReputacion,
+  type ContactoHabilitado,
+  type Pedido,
+  type Viaje,
+} from '@/lib/data'
 import { formatARS, formatFecha, formatHora, formatPatente, linkWhatsApp } from '@/lib/format'
 import { btnMoss, btnOutline, btnPrimary } from '@/lib/styles'
 
 type TripCardProps = (
   | { tipo: 'viaje'; item: Viaje }
   | { tipo: 'pedido'; item: Pedido }
-) & { canCoordinate: boolean; onAuthRequired: () => void }
+) & { canCoordinate: boolean; requesterName: string; onAuthRequired: () => void }
 
 export function TripCard(props: TripCardProps) {
-  const { tipo, item, canCoordinate, onAuthRequired } = props
+  const { tipo, item, canCoordinate, requesterName, onAuthRequired } = props
   const [coordinar, setCoordinar] = useState(false)
 
   const esViaje = tipo === 'viaje'
@@ -51,7 +59,7 @@ export function TripCard(props: TripCardProps) {
           <ArrowRight className="size-4 shrink-0 text-olive" aria-label="a" />
           <span>{item.destino}</span>
         </h3>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${completo ? 'bg-ink/10 text-ink' : 'bg-olive/15 text-moss-dark'}`}>
+        <span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${completo ? 'border-amber-300 bg-amber-100 text-amber-900' : 'border-transparent bg-olive/15 text-moss-dark'}`}>
           {completo ? 'Viaje completo' : esViaje ? 'Ofrece' : 'Busca'}
         </span>
       </div>
@@ -164,7 +172,7 @@ export function TripCard(props: TripCardProps) {
           <AcuerdoContacto
             tipo={tipo}
             item={item}
-            detalle={detalle}
+            requesterName={requesterName}
             onClose={() => setCoordinar(false)}
           />
         )}
@@ -208,12 +216,12 @@ function ReputationSummary({ userId }: { userId: string | null }) {
 function AcuerdoContacto({
   tipo,
   item,
-  detalle,
+  requesterName,
   onClose,
 }: {
   tipo: 'viaje' | 'pedido'
   item: Viaje | Pedido
-  detalle: string
+  requesterName: string
   onClose: () => void
 }) {
   const id = useId()
@@ -230,6 +238,9 @@ function AcuerdoContacto({
     try {
       const habilitado = await obtenerContacto(tipo, item.id, acepta)
       if (tipo === 'viaje') {
+        if (typeof habilitado.asientos_restantes === 'number' && Number.isFinite(habilitado.asientos_restantes)) {
+          await actualizarAsientosViaje(item.id, habilitado.asientos_restantes)
+        }
         const vehiculo = await obtenerVehiculoPrivado(item.id)
         setContacto({ ...habilitado, vehiculo })
       } else {
@@ -242,9 +253,7 @@ function AcuerdoContacto({
     }
   }
 
-  const mensaje = esViaje
-    ? `Hola ${item.nombre}, vi tu viaje de ${item.origen} a ${item.destino} (${detalle}) en Viajes Compartidos Sostenibles de Reforestar Patagonia. Me gustaría coordinar.`
-    : `Hola ${item.nombre}, vi tu pedido de viaje de ${item.origen} a ${item.destino} (${detalle}) en Viajes Compartidos Sostenibles de Reforestar Patagonia. Puedo ofrecerte lugar.`
+  const mensaje = `Hola ${item.nombre}, soy ${requesterName}. Vi tu publicación de ${item.origen} a ${item.destino} en Viajes Compartidos Sostenibles de Reforestar Patagonia y me gustaría coordinar.`
 
   if (contacto) {
     return (

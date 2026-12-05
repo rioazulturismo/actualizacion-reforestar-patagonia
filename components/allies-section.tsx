@@ -7,6 +7,48 @@ import { ValidateCodeModal } from '@/components/validate-code-modal'
 import { useComercios, type ComercioAdherido } from '@/lib/data'
 import { btnOutline, btnPrimary } from '@/lib/styles'
 
+interface AliadoEstandar {
+  id: string
+  nombre: string
+  categoria: 'lenga' | 'arrayan' | 'araucaria' | 'brote'
+  logo: string
+  arboles: number
+}
+
+// LISTA ESTÁNDAR DE ALIADOS:
+// Para sumar árboles (ej: pasar de 15 a 30) cambiá solo el número en "arboles".
+// Para agregar un comercio nuevo, copiá un bloque entre { ... } y pegalo debajo.
+const ALIADOS_ESTANDAR: AliadoEstandar[] = [
+  {
+    id: 'cabana-mico',
+    nombre: 'Cabaña Micó',
+    categoria: 'lenga',
+    logo: '/www.reforestarpATAGONIA.ORG (90 x 190 cm) (700 x 700 px) (1).png',
+    arboles: 15,
+  },
+]
+
+function AliadoEstandarCard({ aliado }: { aliado: AliadoEstandar }) {
+  return (
+    <article className="flex min-w-0 flex-col rounded-2xl border border-dashed border-moss/60 bg-white p-5">
+      <div className="relative flex h-28 items-center justify-center overflow-hidden rounded-lg bg-stone">
+        <Image
+          src={aliado.logo}
+          alt={`Logo de ${aliado.nombre}`}
+          width={240}
+          height={140}
+          unoptimized
+          className="size-full object-contain p-2"
+        />
+      </div>
+      <div className="mt-4 flex items-center gap-2 text-sm font-bold text-forest">
+        <TreeDeciduous className="size-4 shrink-0 text-moss-dark" aria-hidden="true" />
+        <span>Mi bosque: {aliado.arboles} árboles</span>
+      </div>
+    </article>
+  )
+}
+
 function Placeholder({
   className,
   lineas,
@@ -101,12 +143,17 @@ function ComerciosDinamicos({ comercios }: { comercios: ComercioAdherido[] }) {
       {grupos.map(({ clave, categorias, nombre, rol, icono }) => {
         const categoriaSet = new Set<string>(categorias)
         const comercio = comercios.find((item) => categoriaSet.has(item.categoria?.toLocaleLowerCase('es-AR') ?? ''))
+        const aliadosEstandar = ALIADOS_ESTANDAR.filter((item) => item.categoria === clave)
+        const tieneContenido = Boolean(comercio) || aliadosEstandar.length > 0
+
         return (
           <Categoria key={clave} icono={icono} nombre={nombre} rol={rol}>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {comercio ? (
-                <ComercioCard comercio={comercio} />
-              ) : (
+              {aliadosEstandar.map((aliado) => (
+                <AliadoEstandarCard key={aliado.id} aliado={aliado} />
+              ))}
+              {comercio && <ComercioCard comercio={comercio} />}
+              {!tieneContenido && (
                 <Placeholder
                   logo="h-24"
                   titulo={nombre}

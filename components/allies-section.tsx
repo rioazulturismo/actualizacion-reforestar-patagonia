@@ -23,7 +23,7 @@ const ALIADOS_ESTANDAR: AliadoEstandar[] = [
     id: 'cabana-mico',
     nombre: 'Cabaña Micó',
     categoria: 'lenga',
-    logo: '/www.reforestarpATAGONIA.ORG (90 x 190 cm) (700 x 700 px) (1).png',
+    logo: '/logo cabaña mico.png.png',
     arboles: 15,
   },
 ]

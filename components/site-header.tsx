@@ -41,7 +41,7 @@ export function SiteHeader({
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <a href="/" aria-label="Reforestar Patagonia · Viajes Compartidos Sostenibles" className="shrink-0">
           <Image
-            src="/logo-2026.jpg"
+            src="/Logo-2026.png"
             alt="Logo de Reforestar Patagonia · Viajes Compartidos Sostenibles"
             width={56}
             height={56}

@@ -72,6 +72,9 @@ export const metadata: Metadata = {
   title: 'Viajes Compartidos Sostenibles · Reforestar Patagonia',
   description: metadataDescription,
   applicationName: 'Viajes Compartidos Sostenibles',
+  verification: {
+    google: 'OLfXzeVXCeVgpdEx4b5DeAYayM4JgKDbFqlScRkzyIA',
+  },
   keywords: [
     'viajes compartidos Patagonia',
     'carpooling Ruta 40',

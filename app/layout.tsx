@@ -19,7 +19,7 @@ const lora = Lora({
 
 const siteUrl = 'https://viajescompartidos.reforestarpatagonia.org'
 const organizationId = `${siteUrl}/#organization`
-const logoPath = '/logo-2026.jpg?v=8'
+const logoPath = '/Logo-2026.png?v=9'
 const logoAbsoluteUrl = `${siteUrl}${logoPath}`
 const metadataDescription =
   'Red comunitaria gratuita y solidaria de carpooling para compartir gastos de combustible en el corredor andino patagónico de la Ruta 40: San Carlos de Bariloche, El Bolsón, Lago Puelo, El Hoyo, Epuyén, Cholila, Esquel y Trevelin. Impulsada por la asociación civil Reforestar Patagonia; cada viaje compartido concretado se transforma en la plantación de un árbol nativo.'
@@ -100,14 +100,14 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  manifest: '/manifest.json?v=8',
+  manifest: '/manifest.json?v=9',
   icons: {
     icon: [
-      { url: logoPath, sizes: '32x32', type: 'image/jpeg' },
-      { url: logoPath, sizes: '192x192', type: 'image/jpeg' },
-      { url: logoPath, sizes: '512x512', type: 'image/jpeg' },
+      { url: logoPath, sizes: '32x32', type: 'image/png' },
+      { url: logoPath, sizes: '192x192', type: 'image/png' },
+      { url: logoPath, sizes: '512x512', type: 'image/png' },
     ],
-    apple: [{ url: logoPath, sizes: '180x180', type: 'image/jpeg' }],
+    apple: [{ url: logoPath, sizes: '180x180', type: 'image/png' }],
   },
   appleWebApp: {
     capable: true,

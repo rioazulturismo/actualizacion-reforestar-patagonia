@@ -1,5 +1,5 @@
 {
-  "version": "6.0.0",
+  "version": "7.0.0",
   "name": "Viajes Compartidos Sostenibles · Reforestar Patagonia",
   "short_name": "Viajes Sostenibles",
   "description": "Movilidad comunitaria y voluntaria para compartir recorridos y sumar un árbol nativo por cada viaje compartido.",
@@ -12,15 +12,15 @@
   "lang": "es-AR",
   "icons": [
     {
-      "src": "/logo-2026.jpg?v=8",
+      "src": "/Logo-2026.png?v=9",
       "sizes": "192x192",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/logo-2026.jpg?v=8",
+      "src": "/Logo-2026.png?v=9",
       "sizes": "512x512",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any"
     }
   ]

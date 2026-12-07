@@ -19,6 +19,8 @@ const lora = Lora({
 
 const siteUrl = 'https://viajescompartidos.reforestarpatagonia.org'
 const organizationId = `${siteUrl}/#organization`
+const logoPath = '/Logos%20Reforestar%20Patagonia%20%20(2).jpg?v=7'
+const logoAbsoluteUrl = `${siteUrl}${logoPath}`
 const metadataDescription =
   'Red comunitaria gratuita y solidaria de carpooling para compartir gastos de combustible en el corredor andino patagónico de la Ruta 40: San Carlos de Bariloche, El Bolsón, Lago Puelo, El Hoyo, Epuyén, Cholila, Esquel y Trevelin. Impulsada por la asociación civil Reforestar Patagonia; cada viaje compartido concretado se transforma en la plantación de un árbol nativo.'
 const localidades = [
@@ -44,6 +46,7 @@ const structuredData = {
       '@id': organizationId,
       name: 'Reforestar Patagonia',
       url: 'https://reforestarpatagonia.org',
+      logo: logoAbsoluteUrl,
       description:
         'Asociación civil que impulsa la restauración del bosque nativo y la movilidad comunitaria sostenible en la Patagonia.',
       sameAs: ['https://instagram.com/reforestarpatagonia'],
@@ -97,14 +100,14 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  manifest: '/manifest.json?v=6',
+  manifest: '/manifest.json?v=7',
   icons: {
     icon: [
-      { url: '/favicon.png?v=6', sizes: '32x32', type: 'image/png' },
-      { url: '/icon-192x192.png?v=6', sizes: '192x192', type: 'image/png' },
-      { url: '/icon-512x512.png?v=6', sizes: '512x512', type: 'image/png' },
+      { url: logoPath, sizes: '32x32', type: 'image/jpeg' },
+      { url: logoPath, sizes: '192x192', type: 'image/jpeg' },
+      { url: logoPath, sizes: '512x512', type: 'image/jpeg' },
     ],
-    apple: [{ url: '/apple-touch-icon.png?v=6', sizes: '180x180', type: 'image/png' }],
+    apple: [{ url: logoPath, sizes: '180x180', type: 'image/jpeg' }],
   },
   appleWebApp: {
     capable: true,
@@ -118,13 +121,13 @@ export const metadata: Metadata = {
     siteName: 'Reforestar Patagonia',
     locale: 'es_AR',
     type: 'website',
-    images: [{ url: 'https://viajescompartidos.reforestarpatagonia.org/logo.png?v=6', alt: 'Reforestar Patagonia' }],
+    images: [{ url: logoAbsoluteUrl, alt: 'Reforestar Patagonia · Viajes Compartidos Sostenibles' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Viajes Compartidos Sostenibles · Reforestar Patagonia',
     description: metadataDescription,
-    images: ['https://viajescompartidos.reforestarpatagonia.org/logo.png?v=6'],
+    images: [logoAbsoluteUrl],
   },
 }
 

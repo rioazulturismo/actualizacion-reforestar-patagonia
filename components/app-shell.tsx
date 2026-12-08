@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Image from 'next/image'
 import type { User } from '@supabase/supabase-js'
 import useSWR from 'swr'
 import { AuthModal } from '@/components/auth-modal'
@@ -206,6 +207,31 @@ export function AppShell() {
           onAuthRequired={solicitarAutenticacion}
         />
         <ImpactSection />
+        <section aria-label="Comarca Una" className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-14">
+          <div className="mx-auto flex max-w-md flex-col items-center rounded-2xl border border-line bg-white p-6 text-center shadow-sm">
+            <div className="flex h-16 items-center justify-center">
+              <Image
+                src="/logo comarca una.png"
+                alt="Logo de Comarca Una"
+                width={180}
+                height={64}
+                unoptimized
+                className="h-14 w-auto object-contain"
+              />
+            </div>
+            <p className="mt-4 text-sm leading-relaxed text-forest">
+              ¿Buscás información para disfrutar tu estadía al máximo? Descubrí actividades, circuitos, gastronomía y datos útiles de la Patagonia junto a Comarca Una.
+            </p>
+            <a
+              href="https://comarcauna.com.ar/acerca/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-[#234321] px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1a3319] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2"
+            >
+              Explorar Comarca Una
+            </a>
+          </div>
+        </section>
         <AlliesSection onJoin={() => setModal('aliado')} />
       </main>
       <SiteFooter />

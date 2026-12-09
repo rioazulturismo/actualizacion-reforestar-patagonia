@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import { Globe } from 'lucide-react'
+import { Globe, UserCircle2 } from 'lucide-react'
 import { ONG_INSTAGRAM, ONG_WEBSITE } from '@/lib/config'
 import { btnMoss } from '@/lib/styles'
 
@@ -29,11 +29,13 @@ export function SiteHeader({
   onDonate,
   userName,
   onAuth,
+  onAccount,
   onSignOut,
 }: {
   onDonate: () => void
   userName: string | null
   onAuth: () => void
+  onAccount: () => void
   onSignOut: () => void
 }) {
   return (
@@ -72,13 +74,24 @@ export function SiteHeader({
           </a>
           {userName ? (
             <>
-              <span className="hidden max-w-36 truncate text-sm font-semibold text-forest sm:inline" title={userName}>
-                {userName}
-              </span>
-              <button type="button" onClick={onSignOut} aria-label={`Cerrar sesión de ${userName}`} className="inline-flex h-10 max-w-28 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-sm font-semibold text-forest hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss sm:px-3">
-                <span className="max-w-14 truncate sm:hidden" title={userName}>{userName}</span>
-                <span className="sm:hidden">Salir</span>
-                <span className="hidden sm:inline">Cerrar sesión</span>
+              <button
+                type="button"
+                onClick={onAccount}
+                aria-label={`Abrir mi cuenta de ${userName}`}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-forest/25 bg-stone px-2.5 text-sm font-semibold text-forest transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss sm:px-3"
+              >
+                <UserCircle2 className="size-4 shrink-0 text-forest" aria-hidden="true" />
+                <span className="max-w-20 truncate sm:max-w-36" title={userName}>
+                  {userName}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={onSignOut}
+                aria-label={`Cerrar sesión de ${userName}`}
+                className="hidden h-10 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold text-forest hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss md:inline-flex"
+              >
+                Cerrar sesión
               </button>
             </>
           ) : (

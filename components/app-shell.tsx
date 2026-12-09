@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import type { User } from '@supabase/supabase-js'
 import useSWR from 'swr'
+import { AccountModal } from '@/components/account-modal'
 import { AuthModal } from '@/components/auth-modal'
 import { Plus } from 'lucide-react'
 import { AllyModal } from '@/components/ally-modal'
@@ -23,7 +24,7 @@ import { getSupabase } from '@/lib/supabase/client'
 import { usePwaInstall } from '@/lib/use-pwa-install'
 import { DEFAULT_TREE_PRICE } from '@/lib/config'
 
-type ModalActivo = 'viaje' | 'pedido' | 'donar' | 'aliado' | 'instalar' | 'concretado' | null
+type ModalActivo = 'viaje' | 'pedido' | 'donar' | 'aliado' | 'instalar' | 'concretado' | 'cuenta' | null
 const PUBLICAR_PENDIENTE_KEY = 'reforestar-publicar-pendiente'
 
 const MOTIVOS_VISITA = ['Turismo', 'Trabajo', 'Personal', 'Otro']
@@ -176,6 +177,11 @@ export function AppShell() {
     if (submitted) document.getElementById('viajes')?.scrollIntoView({ behavior: 'smooth' })
   }
 
+  const cerrarSesion = () => {
+    const supabase = getSupabase()
+    void supabase?.auth.signOut()
+  }
+
   return (
     <div className="overflow-x-hidden">
       <SiteHeader
@@ -186,10 +192,14 @@ export function AppShell() {
           window.sessionStorage.removeItem(PUBLICAR_PENDIENTE_KEY)
           setAuthOpen(true)
         }}
-        onSignOut={() => {
-          const supabase = getSupabase()
-          void supabase?.auth.signOut()
+        onAccount={() => {
+          if (!perfilCompleto(authUser)) {
+            solicitarAutenticacion()
+            return
+          }
+          setModal('cuenta')
         }}
+        onSignOut={cerrarSesion}
       />
       <ImpactBar impacto={impacto} />
       <main>
@@ -251,6 +261,13 @@ export function AppShell() {
         onClose={cerrarAuth}
         onAuthenticated={autenticar}
         profileUser={authUser}
+      />
+      <AccountModal
+        open={modal === 'cuenta'}
+        onClose={cerrar}
+        user={authUser}
+        onUserUpdated={setAuthUser}
+        onSignOut={cerrarSesion}
       />
       <PublishModal
         tipo={modal === 'viaje' || modal === 'pedido' ? modal : null}

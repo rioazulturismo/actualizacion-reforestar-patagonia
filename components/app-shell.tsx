@@ -258,17 +258,19 @@ export function AppShell() {
             {/* Tarjeta SurPass Patagonia */}
             <div className="flex flex-col items-center justify-between rounded-2xl border border-line bg-white p-6 text-center shadow-sm">
               <div className="flex flex-col items-center">
-                <div className="flex h-16 items-center justify-center">
+                <div className="flex h-20 items-center justify-center">
                   <Image
-                    src="/surpass-patagonia.avif"
+                    src="/surpass-patagonia-logo.jpg"
                     alt="SurPass Patagonia"
-                    width={180}
-                    height={64}
+                    width={220}
+                    height={80}
                     unoptimized
-                    className="h-16 w-auto rounded-lg object-cover"
+                    className="h-20 w-auto rounded-lg object-cover"
                   />
                 </div>
                 <p className="mt-4 max-w-md text-sm leading-relaxed text-forest">
+                  <strong>SUR PASS PATAGONIA</strong>
+                  <br />
                   Un pase. Descuentos en todo el Corredor de los Andes. Mostrás el QR y pagás menos en +100 experiencias, de El Bolsón a Esquel. Con el código <strong>árbol nativo</strong>: 10% OFF.
                 </p>
               </div>

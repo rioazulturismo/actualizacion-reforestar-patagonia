@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { Car, CheckCircle2, Luggage, MapPin, Shield, ThumbsDown, ThumbsUp, TreeDeciduous, UserCheck } from 'lucide-react'
+import { Car, CheckCircle2, Luggage, MapPin, Shield, ThumbsDown, ThumbsUp, Trash2, TreeDeciduous, UserCheck } from 'lucide-react'
 import { Modal } from '@/components/modal'
 import { sincronizarPerfil, usePedidos, useReputacion, useViajes } from '@/lib/data'
 import { getSupabase } from '@/lib/supabase/client'
@@ -30,14 +30,25 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
   const [vehiculo, setVehiculo] = useState('')
   const [patente, setPatente] = useState('')
   const [guardando, setGuardando] = useState(false)
+  const [confirmandoId, setConfirmandoId] = useState<string | null>(null)
+  const [eliminandoId, setEliminandoId] = useState<string | null>(null)
+  const [mensajeActivos, setMensajeActivos] = useState<string | null>(null)
+  const [errorActivos, setErrorActivos] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const { data: viajes } = useViajes()
-  const { data: pedidos } = usePedidos()
+  const { data: viajes, mutate: mutateViajes } = useViajes()
+  const { data: pedidos, mutate: mutatePedidos } = usePedidos()
   const { data: reputacion } = useReputacion(user?.id ?? null)
 
   const metadata = user?.user_metadata ?? {}
+  const avatarUrl =
+    typeof metadata.avatar_url === 'string' && metadata.avatar_url.trim().length > 0
+      ? metadata.avatar_url.trim()
+      : typeof metadata.picture === 'string' && metadata.picture.trim().length > 0
+        ? metadata.picture.trim()
+        : null
+
   const nombreCompleto = useMemo(() => {
     const combinado = [metadata.first_name, metadata.last_name]
       .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
@@ -55,6 +66,10 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
     setLocality(typeof metadata.locality === 'string' ? metadata.locality : '')
     setVehiculo(typeof metadata.vehiculo === 'string' ? metadata.vehiculo : '')
     setPatente(typeof metadata.patente === 'string' ? metadata.patente : '')
+    setConfirmandoId(null)
+    setEliminandoId(null)
+    setMensajeActivos(null)
+    setErrorActivos(null)
     setMensaje(null)
     setError(null)
   }, [user, open, metadata.phone, metadata.locality, metadata.vehiculo, metadata.patente])
@@ -85,7 +100,9 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
     const vActivos = misViajes
       .filter((v) => !v.concretado && v.estado !== 'concretado' && v.estado !== 'cancelado')
       .map((v) => ({
-        id: `v-${v.id}`,
+        key: `v-${v.id}`,
+        rawId: v.id,
+        tipo: 'viaje' as const,
         rol: 'Conductor/a' as const,
         origen: v.origen,
         destino: v.destino,
@@ -95,7 +112,9 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
     const pActivos = misPedidos
       .filter((p) => !p.concretado && p.estado !== 'concretado' && p.estado !== 'cancelado')
       .map((p) => ({
-        id: `p-${p.id}`,
+        key: `p-${p.id}`,
+        rawId: p.id,
+        tipo: 'pedido' as const,
         rol: 'Pasajero/a' as const,
         origen: p.origen,
         destino: p.destino,
@@ -124,6 +143,34 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
   }, [viajesConcretadosConductor, pedidosConcretadosPasajero])
 
   if (!user) return null
+
+  const eliminarActivo = async (item: { key: string; rawId: string; tipo: 'viaje' | 'pedido' }) => {
+    const supabase = getSupabase()
+    if (!supabase) {
+      setErrorActivos('No hay conexión disponible en este momento.')
+      return
+    }
+    setEliminandoId(item.key)
+    setErrorActivos(null)
+    setMensajeActivos(null)
+    try {
+      const tabla = item.tipo === 'viaje' ? 'viajes' : 'pedidos_viaje'
+      const { error: deleteError } = await supabase.from(tabla).delete().eq('id', item.rawId)
+      if (deleteError) throw deleteError
+
+      if (item.tipo === 'viaje') {
+        await mutateViajes()
+      } else {
+        await mutatePedidos()
+      }
+      setConfirmandoId(null)
+      setMensajeActivos(item.tipo === 'viaje' ? 'Tu viaje fue eliminado.' : 'Tu pedido fue eliminado.')
+    } catch {
+      setErrorActivos('No pudimos eliminarlo. Intentá nuevamente en unos minutos.')
+    } finally {
+      setEliminandoId(null)
+    }
+  }
 
   const guardarDatos = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -173,9 +220,17 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
       <div className="grid gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-stone px-4 py-3">
           <div className="flex items-center gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-forest text-base font-bold text-white">
-              {nombreCompleto.charAt(0).toUpperCase()}
-            </span>
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={`Foto de perfil de ${nombreCompleto}`}
+                className="size-11 shrink-0 rounded-full border border-line object-cover"
+              />
+            ) : (
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-forest text-base font-bold text-white">
+                {nombreCompleto.charAt(0).toUpperCase()}
+              </span>
+            )}
             <div>
               <p className="text-base font-bold text-forest">{nombreCompleto}</p>
               <p className="text-xs text-muted-foreground">
@@ -263,13 +318,23 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
 
         {tab === 'activos' && (
           <div className="grid gap-2.5">
+            {mensajeActivos && (
+              <p role="status" className="rounded-lg bg-olive/10 px-3 py-2 text-sm text-forest">
+                {mensajeActivos}
+              </p>
+            )}
+            {errorActivos && (
+              <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {errorActivos}
+              </p>
+            )}
             {activos.length === 0 ? (
               <p className="rounded-xl border border-dashed border-line p-5 text-center text-sm text-muted-foreground">
                 Todavía no tenés viajes ni pedidos activos publicados.
               </p>
             ) : (
               activos.map((item) => (
-                <div key={item.id} className="flex flex-col justify-between gap-2 rounded-xl border border-line bg-white p-3.5 sm:flex-row sm:items-center">
+                <div key={item.key} className="flex flex-col justify-between gap-2.5 rounded-xl border border-line bg-white p-3.5 sm:flex-row sm:items-center">
                   <div>
                     <span className="inline-block rounded-full bg-olive/15 px-2.5 py-0.5 text-xs font-semibold text-forest">
                       {item.rol}
@@ -281,6 +346,42 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       {formatearFechaCorta(item.fecha)} · {item.detalle}
                     </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    {confirmandoId === item.key ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={eliminandoId === item.key}
+                          onClick={() => eliminarActivo(item)}
+                          className="rounded-lg bg-destructive px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                        >
+                          {eliminandoId === item.key ? 'Eliminando…' : 'Sí, eliminar'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={eliminandoId === item.key}
+                          onClick={() => setConfirmandoId(null)}
+                          className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-forest hover:bg-stone disabled:opacity-50"
+                        >
+                          Cancelar
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmandoId(item.key)
+                          setMensajeActivos(null)
+                          setErrorActivos(null)
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-destructive/30 px-2.5 py-1.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10"
+                      >
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                        Eliminar
+                      </button>
+                    )}
                   </div>
                 </div>
               ))

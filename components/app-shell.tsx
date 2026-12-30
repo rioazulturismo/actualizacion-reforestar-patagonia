@@ -217,29 +217,61 @@ export function AppShell() {
           onAuthRequired={solicitarAutenticacion}
         />
         <ImpactSection />
-        <section aria-label="Comarca Una" className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-14">
-          <div className="mx-auto flex max-w-md flex-col items-center rounded-2xl border border-line bg-white p-6 text-center shadow-sm">
-            <div className="flex h-16 items-center justify-center">
-              <Image
-                src="/logo comarca una.png"
-                alt="Logo de Comarca Una"
-                width={180}
-                height={64}
-                unoptimized
-                className="h-14 w-auto object-contain"
-              />
+        <section aria-label="Beneficios y aliados destacados" className="mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-14">
+          <div className="grid gap-6 md:grid-cols-2">
+            {/* Tarjeta Comarca Una */}
+            <div className="flex flex-col items-center justify-between rounded-2xl border border-line bg-white p-6 text-center shadow-sm">
+              <div className="flex flex-col items-center">
+                <div className="flex h-16 items-center justify-center">
+                  <Image
+                    src="/logo comarca una.png"
+                    alt="Logo de Comarca Una"
+                    width={180}
+                    height={64}
+                    unoptimized
+                    className="h-14 w-auto object-contain"
+                  />
+                </div>
+                <p className="mt-4 max-w-md text-sm leading-relaxed text-forest">
+                  ¿Buscás información para disfrutar tu estadía al máximo? Descubrí actividades, circuitos, gastronomía y datos útiles de la Patagonia junto a Comarca Una.
+                </p>
+              </div>
+              <a
+                href="https://comarcauna.com.ar/acerca/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-[#234321] px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1a3319] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2"
+              >
+                Explorar Comarca Una
+              </a>
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-forest">
-              ¿Buscás información para disfrutar tu estadía al máximo? Descubrí actividades, circuitos, gastronomía y datos útiles de la Patagonia junto a Comarca Una.
-            </p>
-            <a
-              href="https://comarcauna.com.ar/acerca/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-[#234321] px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1a3319] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2"
-            >
-              Explorar Comarca Una
-            </a>
+
+            {/* Tarjeta SurPass Patagonia */}
+            <div className="flex flex-col items-center justify-between rounded-2xl border border-line bg-white p-6 text-center shadow-sm">
+              <div className="flex flex-col items-center">
+                <div className="flex h-16 items-center justify-center">
+                  <Image
+                    src="/surpass-patagonia.avif"
+                    alt="SurPass Patagonia"
+                    width={180}
+                    height={64}
+                    unoptimized
+                    className="h-16 w-auto rounded-lg object-cover"
+                  />
+                </div>
+                <p className="mt-4 max-w-md text-sm leading-relaxed text-forest">
+                  Un pase. Descuentos en todo el Corredor de los Andes. Mostrás el QR y pagás menos en +100 experiencias, de El Bolsón a Esquel. Con el código <strong>árbol nativo</strong>: 10% OFF.
+                </p>
+              </div>
+              <a
+                href="https://surpasspatagonia.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-[#234321] px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1a3319] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2"
+              >
+                Conocé los beneficios
+              </a>
+            </div>
           </div>
         </section>
         <AlliesSection onJoin={() => setModal('aliado')} />

@@ -23,6 +23,15 @@ function formatearFechaCorta(fecha: string) {
   return fecha
 }
 
+function esFechaVencida(fecha?: string | null) {
+  if (!fecha) return false
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(fecha)
+  if (!match) return false
+  const hoy = new Date()
+  const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`
+  return match[1] < hoyStr
+}
+
 export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: AccountModalProps) {
   const [tab, setTab] = useState<'activos' | 'realizados' | 'datos'>('activos')
   const [phone, setPhone] = useState('')
@@ -98,7 +107,7 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
 
   const activos = useMemo(() => {
     const vActivos = misViajes
-      .filter((v) => !v.concretado && v.estado !== 'concretado' && v.estado !== 'cancelado')
+      .filter((v) => !v.concretado && v.estado !== 'concretado' && v.estado !== 'cancelado' && !esFechaVencida(v.fecha))
       .map((v) => ({
         key: `v-${v.id}`,
         rawId: v.id,
@@ -110,7 +119,7 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
         detalle: `${v.hora?.slice(0, 5) || ''} hs · ${v.asientos} lugar(es)`,
       }))
     const pActivos = misPedidos
-      .filter((p) => !p.concretado && p.estado !== 'concretado' && p.estado !== 'cancelado')
+      .filter((p) => !p.concretado && p.estado !== 'concretado' && p.estado !== 'cancelado' && !esFechaVencida(p.fecha))
       .map((p) => ({
         key: `p-${p.id}`,
         rawId: p.id,

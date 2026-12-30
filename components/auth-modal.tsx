@@ -11,14 +11,56 @@ type PerfilComunitario = 'vecino' | 'visitante'
 
 const MOTIVOS_VISITA = ['Turismo', 'Trabajo', 'Personal', 'Otro'] as const
 
+function obtenerAvatarUsuario(user: User | null): string | null {
+  if (!user) return null
+  const metadata = user.user_metadata ?? {}
+  if (typeof metadata.avatar_url === 'string' && metadata.avatar_url.trim().length > 0) {
+    return metadata.avatar_url.trim()
+  }
+  if (typeof metadata.picture === 'string' && metadata.picture.trim().length > 0) {
+    return metadata.picture.trim()
+  }
+  return null
+}
+
 function perfilCompleto(user: User) {
   const metadata = user.user_metadata ?? {}
   const datosBase = ['first_name', 'last_name', 'dni', 'phone'].every(
     (key) => typeof metadata[key] === 'string' && metadata[key].trim().length > 0,
   )
-  if (!datosBase || !user.email) return false
+  const tieneFoto = Boolean(obtenerAvatarUsuario(user))
+  if (!datosBase || !user.email || !tieneFoto) return false
   if (metadata.community_profile === 'vecino') return Boolean(metadata.locality?.trim())
   return metadata.community_profile === 'visitante' && MOTIVOS_VISITA.includes(metadata.visit_reason)
+}
+
+function redimensionarFoto(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen.'))
+    reader.onload = () => {
+      const img = new window.Image()
+      img.onerror = () => reject(new Error('El archivo no es una imagen válida.'))
+      img.onload = () => {
+        const size = 256
+        const canvas = document.createElement('canvas')
+        canvas.width = size
+        canvas.height = size
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          reject(new Error('No se pudo procesar la imagen.'))
+          return
+        }
+        const side = Math.min(img.width, img.height)
+        const sx = (img.width - side) / 2
+        const sy = (img.height - side) / 2
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size)
+        resolve(canvas.toDataURL('image/jpeg', 0.8))
+      }
+      img.src = String(reader.result)
+    }
+    reader.readAsDataURL(file)
+  })
 }
 
 type AuthModalProps = {
@@ -36,6 +78,8 @@ export function AuthModal({ open, onClose, onAuthenticated, profileUser }: AuthM
       ? profileUser.user_metadata.community_profile
       : '',
   )
+  const [avatarUrl, setAvatarUrl] = useState<string>(obtenerAvatarUsuario(profileUser) ?? '')
+  const [procesandoFoto, setProcesandoFoto] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -47,6 +91,25 @@ export function AuthModal({ open, onClose, onAuthenticated, profileUser }: AuthM
     setPerfilComunitario('')
     setMensaje(null)
     setError(null)
+  }
+
+  const manejarFoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setError('Elegí un archivo de imagen válido (JPG, PNG o WebP).')
+      return
+    }
+    setProcesandoFoto(true)
+    setError(null)
+    try {
+      const dataUrl = await redimensionarFoto(file)
+      setAvatarUrl(dataUrl)
+    } catch {
+      setError('No pudimos cargar esa foto. Probá con otra imagen.')
+    } finally {
+      setProcesandoFoto(false)
+    }
   }
 
   const enviar = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -72,6 +135,11 @@ export function AuthModal({ open, onClose, onAuthenticated, profileUser }: AuthM
         const telefono = String(form.get('phone') ?? '').replace(/\D/g, '')
         const localidad = String(form.get('locality') ?? '').trim()
         const motivo = String(form.get('visit_reason') ?? '')
+
+        if (!avatarUrl) {
+          setError('Subí tu foto de perfil para continuar. Es obligatoria por seguridad.')
+          return
+        }
         if (dni.length < 7 || dni.length > 8) {
           setError('Ingresá un DNI válido, sin puntos.')
           return
@@ -102,6 +170,7 @@ export function AuthModal({ open, onClose, onAuthenticated, profileUser }: AuthM
           dni,
           phone: telefono,
           email,
+          avatar_url: avatarUrl,
           community_profile: perfilComunitario,
           locality: perfilComunitario === 'vecino' ? localidad : null,
           visit_reason: perfilComunitario === 'visitante' ? motivo : null,
@@ -195,6 +264,34 @@ export function AuthModal({ open, onClose, onAuthenticated, profileUser }: AuthM
         </div>
         {muestraDatosPerfil && (
           <>
+            <div className="flex items-center gap-4 rounded-xl border border-line bg-stone/60 p-3.5">
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt="Vista previa de foto de perfil"
+                  className="size-14 shrink-0 rounded-full border border-forest/30 object-cover"
+                />
+              ) : (
+                <span className="flex size-14 shrink-0 items-center justify-center rounded-full border border-dashed border-forest/40 bg-white text-center text-[10px] font-semibold leading-tight text-muted-foreground">
+                  Sin foto
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
+                <label htmlFor="auth-avatar" className="block text-xs font-semibold uppercase tracking-wide text-forest">
+                  Foto de perfil (obligatoria)
+                </label>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Por seguridad comunitaria, subí una foto donde se vea tu rostro.
+                </p>
+                <input
+                  id="auth-avatar"
+                  type="file"
+                  accept="image/*"
+                  onChange={manejarFoto}
+                  className="mt-2 block w-full text-xs text-forest file:mr-3 file:rounded-lg file:border-0 file:bg-[#224B28] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-[#1a3a1f]"
+                />
+              </div>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="auth-nombre" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-forest">Nombre</label>
@@ -255,13 +352,13 @@ export function AuthModal({ open, onClose, onAuthenticated, profileUser }: AuthM
         {error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive">{error}</p>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} className={btnOutline}>Cancelar</button>
-          <button type="submit" disabled={enviando} className={btnPrimary}>
-            {enviando ? 'Un momento…' : completandoPerfil ? 'Guardar perfil' : modo === 'ingresar' ? 'Ingresar' : 'Registrarme'}
+          <button type="submit" disabled={enviando || procesandoFoto} className={btnPrimary}>
+            {procesandoFoto ? 'Cargando foto…' : enviando ? 'Un momento…' : completandoPerfil ? 'Guardar perfil' : modo === 'ingresar' ? 'Ingresar' : 'Registrarme'}
           </button>
         </div>
         {!completandoPerfil && (
           <>
-            <button type="button" onClick={ingresarConGoogle} disabled={enviando} className={`${btnOutline} w-full`}>
+            <button type="button" onClick={ingresarConGoogle} disabled={enviando || procesandoFoto} className={`${btnOutline} w-full`}>
               Continuar con Google
             </button>
             <p className="text-center text-sm text-muted-foreground">

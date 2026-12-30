@@ -260,7 +260,7 @@ export function AppShell() {
               <div className="flex flex-col items-center">
                 <div className="flex h-20 items-center justify-center">
                   <Image
-                    src="/surpass-patagonia-logo.jpg"
+                    src="/surpass-patagonia-logo.jpeg"
                     alt="SurPass Patagonia"
                     width={220}
                     height={80}
@@ -271,67 +271,4 @@ export function AppShell() {
                 <p className="mt-4 max-w-md text-sm leading-relaxed text-forest">
                   <strong>SUR PASS PATAGONIA</strong>
                   <br />
-                  Un pase. Descuentos en todo el Corredor de los Andes. Mostrás el QR y pagás menos en +100 experiencias, de El Bolsón a Esquel. Con el código <strong>árbol nativo</strong>: 10% OFF.
-                </p>
-              </div>
-              <a
-                href="https://surpasspatagonia.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-[#234321] px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1a3319] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2"
-              >
-                Conocé los beneficios
-              </a>
-            </div>
-          </div>
-        </section>
-        <AlliesSection onJoin={() => setModal('aliado')} />
-      </main>
-      <SiteFooter />
-
-      <button
-        type="button"
-        onClick={() => abrirPublicacion('viaje')}
-        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-[#224B28] px-5 py-3.5 font-medium text-white shadow-lg transition-colors hover:bg-[#1a3a1f] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2"
-      >
-        <Plus className="size-5" aria-hidden="true" />
-        Publicar viaje
-      </button>
-
-      <AuthModal
-        key={authUser?.id ?? 'anonymous'}
-        open={authOpen}
-        onClose={cerrarAuth}
-        onAuthenticated={autenticar}
-        profileUser={authUser}
-      />
-      <AccountModal
-        open={modal === 'cuenta'}
-        onClose={cerrar}
-        user={authUser}
-        onUserUpdated={setAuthUser}
-        onSignOut={cerrarSesion}
-      />
-      <PublishModal
-        tipo={modal === 'viaje' || modal === 'pedido' ? modal : null}
-        onClose={cerrar}
-        user={authUser}
-      />
-      <DonateModal
-        open={modal === 'donar'}
-        onClose={cerrarDonacion}
-        precioArbol={DEFAULT_TREE_PRICE}
-      />
-      <ConcretadoModal
-        open={modal === 'concretado'}
-        onClose={cerrar}
-        onDonate={() => setModal('donar')}
-        onViewAllies={() => window.setTimeout(() => document.getElementById('aliados')?.scrollIntoView({ behavior: 'smooth' }), 80)}
-        user={authUser}
-      />
-      <AllyModal open={modal === 'aliado'} onClose={cerrar} />
-      <InstallGuideModal open={modal === 'instalar'} onClose={cerrar} isIOS={pwa.isIOS} />
-    </div>
-  )
-}
-
+                  Un pase. Descuentos en todo el Corredor de los Andes. Mostrás el QR y pagás menos en +100 experiencias, de El Bolsón a Esquel. Con el código <strong>

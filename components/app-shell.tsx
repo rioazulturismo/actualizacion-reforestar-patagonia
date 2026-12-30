@@ -29,13 +29,22 @@ const PUBLICAR_PENDIENTE_KEY = 'reforestar-publicar-pendiente'
 
 const MOTIVOS_VISITA = ['Turismo', 'Trabajo', 'Personal', 'Otro']
 
+function tieneFotoPerfil(user: User | null) {
+  if (!user) return false
+  const metadata = user.user_metadata ?? {}
+  return (
+    (typeof metadata.avatar_url === 'string' && metadata.avatar_url.trim().length > 0) ||
+    (typeof metadata.picture === 'string' && metadata.picture.trim().length > 0)
+  )
+}
+
 function perfilCompleto(user: User | null) {
   if (!user) return false
   const metadata = user.user_metadata ?? {}
   const datosBase = ['first_name', 'last_name', 'dni', 'phone'].every(
     (key) => typeof metadata[key] === 'string' && metadata[key].trim().length > 0,
   )
-  if (!datosBase || !user.email) return false
+  if (!datosBase || !user.email || !tieneFotoPerfil(user)) return false
   if (metadata.community_profile === 'vecino') return Boolean(metadata.locality?.trim())
   return metadata.community_profile === 'visitante' && MOTIVOS_VISITA.includes(metadata.visit_reason)
 }

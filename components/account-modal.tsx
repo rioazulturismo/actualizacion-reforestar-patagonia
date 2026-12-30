@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
-import { Car, CheckCircle2, Luggage, MapPin, Shield, ThumbsDown, ThumbsUp, Trash2, TreeDeciduous, UserCheck } from 'lucide-react'
+import { Camera, Car, CheckCircle2, Luggage, MapPin, Shield, ThumbsDown, ThumbsUp, Trash2, TreeDeciduous, UserCheck } from 'lucide-react'
 import { Modal } from '@/components/modal'
 import { sincronizarPerfil, usePedidos, useReputacion, useViajes } from '@/lib/data'
 import { getSupabase } from '@/lib/supabase/client'
@@ -32,6 +32,35 @@ function esFechaVencida(fecha?: string | null) {
   return match[1] < hoyStr
 }
 
+function redimensionarFoto(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen.'))
+    reader.onload = () => {
+      const img = new window.Image()
+      img.onerror = () => reject(new Error('El archivo no es una imagen válida.'))
+      img.onload = () => {
+        const size = 256
+        const canvas = document.createElement('canvas')
+        canvas.width = size
+        canvas.height = size
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          reject(new Error('No se pudo procesar la imagen.'))
+          return
+        }
+        const side = Math.min(img.width, img.height)
+        const sx = (img.width - side) / 2
+        const sy = (img.height - side) / 2
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size)
+        resolve(canvas.toDataURL('image/jpeg', 0.8))
+      }
+      img.src = String(reader.result)
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
 export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: AccountModalProps) {
   const [tab, setTab] = useState<'activos' | 'realizados' | 'datos'>('activos')
   const [phone, setPhone] = useState('')
@@ -39,12 +68,16 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
   const [vehiculo, setVehiculo] = useState('')
   const [patente, setPatente] = useState('')
   const [guardando, setGuardando] = useState(false)
+  const [subiendoFoto, setSubiendoFoto] = useState(false)
+  const [mensajeFoto, setMensajeFoto] = useState<string | null>(null)
+  const [errorFoto, setErrorFoto] = useState<string | null>(null)
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null)
   const [eliminandoId, setEliminandoId] = useState<string | null>(null)
   const [mensajeActivos, setMensajeActivos] = useState<string | null>(null)
   const [errorActivos, setErrorActivos] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const fotoInputRef = useRef<HTMLInputElement>(null)
 
   const { data: viajes, mutate: mutateViajes } = useViajes()
   const { data: pedidos, mutate: mutatePedidos } = usePedidos()
@@ -77,6 +110,8 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
     setPatente(typeof metadata.patente === 'string' ? metadata.patente : '')
     setConfirmandoId(null)
     setEliminandoId(null)
+    setMensajeFoto(null)
+    setErrorFoto(null)
     setMensajeActivos(null)
     setErrorActivos(null)
     setMensaje(null)
@@ -153,6 +188,43 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
 
   if (!user) return null
 
+  const manejarFoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setErrorFoto('Elegí un archivo de imagen válido (JPG, PNG o WebP).')
+      return
+    }
+    const supabase = getSupabase()
+    if (!supabase) {
+      setErrorFoto('No hay conexión disponible en este momento.')
+      return
+    }
+
+    setSubiendoFoto(true)
+    setErrorFoto(null)
+    setMensajeFoto(null)
+    try {
+      const dataUrl = await redimensionarFoto(file)
+      const nextMetadata = {
+        ...metadata,
+        avatar_url: dataUrl,
+      }
+      const { data, error: updateError } = await supabase.auth.updateUser({ data: nextMetadata })
+      if (updateError) throw updateError
+      if (data.user) {
+        await sincronizarPerfil(data.user, nombreCompleto)
+        onUserUpdated(data.user)
+      }
+      setMensajeFoto('Tu foto de perfil se actualizó.')
+    } catch {
+      setErrorFoto('No pudimos guardar la foto. Probá con otra imagen.')
+    } finally {
+      setSubiendoFoto(false)
+    }
+  }
+
   const eliminarActivo = async (item: { key: string; rawId: string; tipo: 'viaje' | 'pedido' }) => {
     const supabase = getSupabase()
     if (!supabase) {
@@ -227,32 +299,52 @@ export function AccountModal({ open, onClose, user, onUserUpdated, onSignOut }: 
       description="Tu historial de viajes compartidos, participación y datos personales privados."
     >
       <div className="grid gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-stone px-4 py-3">
-          <div className="flex items-center gap-3">
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={`Foto de perfil de ${nombreCompleto}`}
-                className="size-11 shrink-0 rounded-full border border-line object-cover"
-              />
-            ) : (
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-forest text-base font-bold text-white">
-                {nombreCompleto.charAt(0).toUpperCase()}
-              </span>
-            )}
-            <div>
-              <p className="text-base font-bold text-forest">{nombreCompleto}</p>
-              <p className="text-xs text-muted-foreground">
-                {metadata.community_profile === 'vecino'
-                  ? `Vecino/a${metadata.locality ? ` · ${metadata.locality}` : ''}`
-                  : `Visitante${metadata.visit_reason ? ` · ${metadata.visit_reason}` : ''}`}
-              </p>
+        <div className="grid gap-2 rounded-2xl border border-line bg-stone px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={`Foto de perfil de ${nombreCompleto}`}
+                  className="size-12 shrink-0 rounded-full border border-line object-cover"
+                />
+              ) : (
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-forest text-base font-bold text-white">
+                  {nombreCompleto.charAt(0).toUpperCase()}
+                </span>
+              )}
+              <div>
+                <p className="text-base font-bold text-forest">{nombreCompleto}</p>
+                <p className="text-xs text-muted-foreground">
+                  {metadata.community_profile === 'vecino'
+                    ? `Vecino/a${metadata.locality ? ` · ${metadata.locality}` : ''}`
+                    : `Visitante${metadata.visit_reason ? ` · ${metadata.visit_reason}` : ''}`}
+                </p>
+                <input
+                  ref={fotoInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={manejarFoto}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={subiendoFoto}
+                  onClick={() => fotoInputRef.current?.click()}
+                  className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-forest underline underline-offset-2 hover:text-moss-dark disabled:opacity-50"
+                >
+                  <Camera className="size-3.5" aria-hidden="true" />
+                  {subiendoFoto ? 'Guardando foto…' : avatarUrl ? 'Cambiar foto' : 'Subir foto de perfil'}
+                </button>
+              </div>
             </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-forest shadow-sm">
+              <TreeDeciduous className="size-3.5 text-moss-dark" aria-hidden="true" />
+              {totalConcretados} {totalConcretados === 1 ? 'árbol sumado' : 'árboles sumados'}
+            </span>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-forest shadow-sm">
-            <TreeDeciduous className="size-3.5 text-moss-dark" aria-hidden="true" />
-            {totalConcretados} {totalConcretados === 1 ? 'árbol sumado' : 'árboles sumados'}
-          </span>
+          {mensajeFoto && <p role="status" className="text-xs font-medium text-forest">{mensajeFoto}</p>}
+          {errorFoto && <p role="alert" className="text-xs font-medium text-destructive">{errorFoto}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
